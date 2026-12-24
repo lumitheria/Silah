@@ -85,16 +85,3 @@ private struct NumberSection: View {
     }
 }
 
-/// مكان مؤقت لشاشة الاستماع — بنبنيها بعدين
-struct ListeningView: View {
-    let target: String
-    var body: some View {
-        Text("نسمع: \(target)")
-            .font(.largeTitle.bold())
-    }
-}
-
-#Preview {
-    NavigationStack { HomeView() }
-        .environment(\.layoutDirection, .rightToLeft)
-}

@@ -14,6 +14,48 @@
     { "kind": "folder", "path": "Silah", "target-membership": [ "Silah" ] },
     {
       "kind": "group",
+      "path": "Models",
+      "children": [
+        { "path": "WaitType.swift", "target-membership": [ "Silah/compile-sources" ] },
+      ],
+    }, {
+      "kind": "group",
+      "path": "Services",
+      "children": [
+        { "path": "NameStorage.swift", "target-membership": [ "Silah/compile-sources" ] },
+      ],
+    }, {
+      "kind": "group",
+      "path": "Theme",
+      "children": [
+        { "path": "SilaColors.swift", "target-membership": [ "Silah/compile-sources" ] },
+      ],
+    }, {
+      "kind": "group",
+      "path": "ViewModels",
+      "children": [
+        { "path": "HomeViewModel.swift", "target-membership": [ "Silah/compile-sources" ] },
+      ],
+    }, {
+      "kind": "group",
+      "path": "Views",
+      "children": [
+        {
+          "kind": "group",
+          "path": "Components",
+          "children": [
+            { "path": "BottomToolbar.swift", "target-membership": [ "Silah/compile-sources" ] },
+            { "path": "MicButton.swift", "target-membership": [ "Silah/compile-sources" ] },
+            { "path": "PrimaryButton.swift", "target-membership": [ "Silah/compile-sources" ] },
+            { "path": "SavedNameChip.swift", "target-membership": [ "Silah/compile-sources" ] },
+            { "path": "SilaTextField.swift", "target-membership": [ "Silah/compile-sources" ] },
+            { "path": "WaitTypePicker.swift", "target-membership": [ "Silah/compile-sources" ] },
+          ],
+        },
+        { "path": "HomeView.swift", "target-membership": [ "Silah/compile-sources" ] },
+      ],
+    }, {
+      "kind": "group",
       "name": "Products",
       "children": [
         { "path": "<PRODUCTS>/Silah.app", "id": "842C527230DA5D0B0026442B", "type": "wrapper.application", "index": false },

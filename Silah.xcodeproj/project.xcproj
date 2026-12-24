@@ -23,6 +23,7 @@
       "path": "Services",
       "children": [
         { "path": "NameStorage.swift", "target-membership": [ "Silah/compile-sources" ] },
+        { "path": "ListeningService.swift", "target-membership": [ "Silah/compile-sources" ] },
       ],
     }, {
       "kind": "group",
@@ -35,6 +36,7 @@
       "path": "ViewModels",
       "children": [
         { "path": "HomeViewModel.swift", "target-membership": [ "Silah/compile-sources" ] },
+        { "path": "ListeningViewModel.swift", "target-membership": [ "Silah/compile-sources" ] },
       ],
     }, {
       "kind": "group",
@@ -50,9 +52,12 @@
             { "path": "SavedNameChip.swift", "target-membership": [ "Silah/compile-sources" ] },
             { "path": "SilaTextField.swift", "target-membership": [ "Silah/compile-sources" ] },
             { "path": "WaitTypePicker.swift", "target-membership": [ "Silah/compile-sources" ] },
+            { "path": "PulsingMicButton.swift", "target-membership": [ "Silah/compile-sources" ] },
+            { "path": "SoftButton.swift", "target-membership": [ "Silah/compile-sources" ] },
           ],
         },
         { "path": "HomeView.swift", "target-membership": [ "Silah/compile-sources" ] },
+        { "path": "ListeningView.swift", "target-membership": [ "Silah/compile-sources" ] },
       ],
     }, {
       "kind": "group",

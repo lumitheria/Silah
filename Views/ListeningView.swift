@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// الشاشة الثانية: يسمع عن نورة
+/// الشاشة الثانية: يسمع عن نورة (نفس تصميم Sketch)
 struct ListeningView: View {
     @State private var viewModel: ListeningViewModel
     @Environment(\.dismiss) private var dismiss
@@ -13,41 +13,47 @@ struct ListeningView: View {
         ZStack {
             Color.silaBackground.ignoresSafeArea()
 
-            VStack(spacing: 20) {
+            VStack(spacing: 0) {
                 Spacer()
 
+                // 🎤 زر المايك: يوقف ويكمّل
                 PulsingMicButton(isListening: viewModel.isListening,
                                  action: viewModel.toggle)
 
-                Text(viewModel.isListening ? "نسمع: \(viewModel.target)" : "الاستماع متوقف")
-                    .font(.title2.weight(.semibold))
-                    .foregroundStyle(Color.silaPrimary)
-
                 Spacer()
 
-                HStack(alignment: .top, spacing: 6) {
+                // ✱ الملاحظة: تتغير حسب الحالة
+                HStack(alignment: .firstTextBaseline, spacing: 4) {
                     Image(systemName: "asterisk")
-                        .font(.caption)
-                        .foregroundStyle(Color(hex: 0xEF9D7F))
-                    Text("لا تراقب، إحنا نسمع عنك وننبهك بالفلاش والاهتزاز أول ما ينادون \(viewModel.target)")
-                        .font(.footnote)
+                        .font(.caption2.weight(.bold))
+                        .foregroundStyle(Color(hex: 0xD9A76C))
+                    Text(viewModel.isListening
+                         ? "لا تراقب، إحنا نسمع عنك وننبهك بالفلاش أو الاهتزاز أول ما ينادون اسمك"
+                         : "الاستماع متوقف، ما راح ننبهك. اضغط المايك عشان نكمّل")
+                        .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
-                .padding(.horizontal, 24)
-
-                SoftButton(title: "إيقاف الاستماع") {
-                    viewModel.stop()
-                    dismiss()
-                }
-                .padding(.horizontal, 24)
-
-                HStack {
-                    BottomToolbar()
-                    Spacer()
-                }
-                .padding(.horizontal, 24)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.bottom, 8)
+
+                // ⏸️ يسمع: يوقف بس — 🏠 واقف: يرجع للرئيسية
+                SoftButton(title: viewModel.isListening ? "إيقاف الاستماع" : "رجوع للرئيسية") {
+                    if viewModel.isListening {
+                        viewModel.pause()
+                    } else {
+                        dismiss()
+                    }
+                }
+
+                // ⚙️ شريط الأدوات على اليسار
+                HStack {
+                    Spacer()
+                    BottomToolbar()
+                }
+                .padding(.top, 18)
             }
+            .padding(.horizontal, 56)
+            .padding(.bottom, 8)
         }
         .navigationBarBackButtonHidden(true)
         .onAppear { viewModel.start() }

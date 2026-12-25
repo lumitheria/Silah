@@ -1,24 +1,45 @@
 import SwiftUI
 
-/// زر المايك الكبير بالحلقتين
+/// مايك الشاشة الرئيسية: رسمة بس (ما ينضغط)، نفس تصميم Sketch
 struct MicButton: View {
-    let action: () -> Void
-    var isEnabled: Bool = true
+    var size: CGFloat = 180
 
     var body: some View {
-        Button(action: action) {
-            ZStack {
-                Circle().fill(Color.silaRing).frame(width: 220, height: 220)
-                Circle().fill(Color.silaSoft).frame(width: 196, height: 196)
-                Circle().fill(Color.silaPrimary).frame(width: 170, height: 170)
-                Image(systemName: "mic")
-                    .font(.system(size: 64, weight: .regular))
-                    .foregroundStyle(.white)
-            }
+        ZStack {
+            // 1️⃣ الحلقة الخارجية + الظل الخارجي
+            Circle()
+                .fill(Color.silaRing)
+                .frame(width: size, height: size)
+                .shadow(color: .black.opacity(0.18), radius: 10, x: 0, y: 4)
+
+            // 2️⃣ الحلقة البنفسجية الفاتحة
+            Circle()
+                .fill(Color.silaSoft)
+                .frame(width: size * 0.92, height: size * 0.92)
+
+            // 3️⃣ الحلقة الرفيعة
+            Circle()
+                .fill(Color.silaBorder)
+                .frame(width: size * 0.84, height: size * 0.84)
+
+            // 4️⃣ الدائرة البنفسجية + الظل الداخلي
+            Circle()
+                .fill(Color.silaPrimary
+                    .shadow(.inner(color: .black.opacity(0.35), radius: 8, x: 0, y: 6)))
+                .frame(width: size * 0.78, height: size * 0.78)
+
+            // 🎤 الأيقونة
+            Image(systemName: "mic.fill")
+                .font(.system(size: size * 0.28, weight: .regular))
+                .foregroundStyle(Color.silaBackground)
         }
-        .buttonStyle(.plain)
-        .opacity(isEnabled ? 1 : 0.6)
-        .disabled(!isEnabled)
-        .accessibilityLabel("ابدأ الاستماع")
+        .accessibilityHidden(true)
+    }
+}
+
+#Preview {
+    ZStack {
+        Color.silaBackground.ignoresSafeArea()
+        MicButton()
     }
 }

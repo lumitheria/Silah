@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// زر المايك الكبير: لما يسمع، تطلع منه موجات نبض
+/// زر المايك الكبير: نفس تصميم Sketch، ولما يسمع تطلع منه موجات نبض
 struct PulsingMicButton: View {
     let isListening: Bool
     let action: () -> Void
@@ -26,15 +26,34 @@ struct PulsingMicButton: View {
                     }
                 }
 
-                Circle().fill(Color.silaRing).frame(width: size, height: size)
-                Circle().fill(Color.silaSoft).frame(width: size * 0.9, height: size * 0.9)
-                Circle().fill(Color.silaPrimary).frame(width: size * 0.78, height: size * 0.78)
+                // 1️⃣ الحلقة الخارجية + الظل الخارجي
+                Circle()
+                    .fill(Color.silaRing)
+                    .frame(width: size, height: size)
+                    .shadow(color: .black.opacity(0.18), radius: 10, x: 0, y: 4)
+
+                // 2️⃣ الحلقة البنفسجية الفاتحة
+                Circle()
+                    .fill(Color.silaSoft)
+                    .frame(width: size * 0.92, height: size * 0.92)
+
+                // 3️⃣ الحلقة الرفيعة
+                Circle()
+                    .fill(Color.silaBorder)
+                    .frame(width: size * 0.84, height: size * 0.84)
+
+                // 4️⃣ الدائرة البنفسجية + الظل الداخلي (أغمق من فوق)
+                Circle()
+                    .fill(Color.silaPrimary
+                        .shadow(.inner(color: .black.opacity(0.35), radius: 8, x: 0, y: 6)))
+                    .frame(width: size * 0.78, height: size * 0.78)
                     .scaleEffect(isListening ? 1 : 0.96)
                     .animation(.easeInOut(duration: 0.3), value: isListening)
 
-                Image(systemName: isListening ? "mic.fill" : "mic.slash")
-                    .font(.system(size: size * 0.3))
-                    .foregroundStyle(.white)
+                // 🎤 الأيقونة
+                Image(systemName: isListening ? "mic.fill" : "mic.slash.fill")
+                    .font(.system(size: size * 0.28, weight: .regular))
+                    .foregroundStyle(Color.silaBackground)
                     .contentTransition(.symbolEffect(.replace))
             }
             .frame(width: size * 1.4, height: size * 1.4)
@@ -46,5 +65,6 @@ struct PulsingMicButton: View {
 }
 
 #Preview {
-    PulsingMicButton(isListening: true) {}
+    PulsingMicButton(isListening: false) {}
+        .background(Color.silaBackground)
 }

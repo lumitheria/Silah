@@ -1,0 +1,12 @@
+Services/NameStorage.swift
+SilaFeature/Services/SilaCallNotifier.swift
+SilaFeature/Views/SilaFlowView.swift
+Silah/ContentView.swift
+Silah/SilahApp.swift
+Theme/SilaColors.swift
+ViewModels/HomeViewModel.swift
+ViewModels/ListeningViewModel.swift
+Views/Components/BottomToolbar.swift
+Views/Components/PulsingMicButton.swift
+Views/HomeView.swift
+Views/ListeningView.swift

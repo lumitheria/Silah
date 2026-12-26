@@ -2,6 +2,9 @@ import SwiftUI
 
 struct HomeView: View {
     @State private var viewModel = HomeViewModel()
+    @State private var showSettings = false
+    var onOpenCards: (() -> Void)? = nil
+    var onOpenConversation: ((SilaDetectedCall) -> Void)? = nil
 
     var body: some View {
         ZStack {
@@ -13,11 +16,18 @@ struct HomeView: View {
                 Text("ابدأ الاستماع")
                     .font(.title2)
 
-                WaitCard(viewModel: viewModel)
+                WaitCard(viewModel: viewModel, onSettings: { showSettings = true }, onCards: onOpenCards)
             }
         }
+        .onAppear { viewModel.refreshNames() }
+        .sheet(isPresented: $showSettings, onDismiss: { viewModel.refreshNames() }) {
+            ContentView()
+        }
         .navigationDestination(isPresented: $viewModel.goToListening) {
-            ListeningView(target: viewModel.target)
+            ListeningView(target: viewModel.target,
+                          waitType: viewModel.waitType,
+                          onOpenCards: onOpenCards,
+                          onOpenConversation: onOpenConversation)
         }
     }
 }
@@ -25,6 +35,8 @@ struct HomeView: View {
 /// الكرت الأبيض اللي تحت
 private struct WaitCard: View {
     @Bindable var viewModel: HomeViewModel
+    let onSettings: () -> Void
+    let onCards: (() -> Void)?
 
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
@@ -40,12 +52,13 @@ private struct WaitCard: View {
 
             PrimaryButton(title: "ابدأ", isEnabled: viewModel.canStart, action: viewModel.start)
 
-            BottomToolbar()
+            BottomToolbar(onSettings: onSettings, onMessages: onCards)
         }
         .padding(24)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(.white, in: UnevenRoundedRectangle(topLeadingRadius: 20, topTrailingRadius: 20))
         .ignoresSafeArea(edges: .bottom)
+        .environment(\.colorScheme, .light)
     }
 }
 

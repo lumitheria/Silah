@@ -1,6 +1,4 @@
 import SwiftUI
-import AVFoundation
-import AudioToolbox
 import UIKit
 
 struct ContentView: View {
@@ -26,7 +24,7 @@ struct ContentView: View {
             case .long:
                 return "مثال (طويل): اهتزاز متكرر لمدة ١٠ ثوانٍ."
             case .flash:
-                return "مثال (فلاش): تشغيل فلاش الكاميرا الخلفية كتنبيه ضوئي."
+                return "مثال (فلاش): إضاءة قصيرة للفلاش الخلفي كتنبيه ضوئي."
             }
         }
     }
@@ -46,22 +44,22 @@ struct ContentView: View {
         }
     }
 
-    private let defaultName = "سارة"
+    private let storage = NameStorage()
+    @Environment(\.dismiss) private var dismiss
+    @StateObject private var notifier = SilaCallNotifier()
 
-    @State private var name: String = "سارة"
+    @State private var name: String = ""
     @State private var selectedAlert: AlertType = .short
-    @State private var selectedAppearance: AppearanceMode = .light
+    @State private var selectedAppearance: AppearanceMode = .dark
     @State private var textSizeDelta: Double = 0
-    @State private var alertTask: Task<Void, Never>?
-    @State private var alertStatusText: String?
+    @State private var vibrationIntensity: Double = 1.0
+    @Environment(\.scenePhase) private var scenePhase
 
-    @AppStorage("saved_name_ar_only") private var savedName: String = "سارة"
     @AppStorage("saved_alert_type_ar_only") private var savedAlertRaw: String = AlertType.short.rawValue
-    @AppStorage("saved_appearance_mode_ar_only") private var savedAppearanceRaw: String = AppearanceMode.light.rawValue
+    @AppStorage("saved_appearance_mode_ar_only") private var savedAppearanceRaw: String = AppearanceMode.dark.rawValue
     @AppStorage("saved_text_size_delta_ar_only") private var savedTextSizeDelta: Double = 0
 
     @State private var showSavedToast = false
-    @State private var navigateToSecondPage = false
 
     private var pageBackground: Color {
         selectedAppearance == .dark ? Color(hex: "14121A") : Color(hex: "F6F5F3")
@@ -152,15 +150,13 @@ struct ContentView: View {
                     .transition(.opacity)
                 }
             }
-            .navigationDestination(isPresented: $navigateToSecondPage) {
-                SecondView()
-            }
             .toolbar(.hidden, for: .navigationBar)
             .onAppear {
                 loadSavedValues()
             }
-            .onDisappear {
-                stopAlerts()
+            .onDisappear { stopAlerts() }
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active { stopAlerts() }
             }
         }
         .preferredColorScheme(selectedAppearance.colorScheme)
@@ -183,7 +179,7 @@ struct ContentView: View {
             Button {
                 hideKeyboard()
                 stopAlerts()
-                navigateToSecondPage = true
+                dismiss()
             } label: {
                 Image(systemName: "chevron.right")
                     .font(fixedIconFont(size: 22, weight: .medium))
@@ -288,11 +284,13 @@ struct ContentView: View {
                 .foregroundStyle(primaryTextColor.opacity(0.8))
                 .frame(maxWidth: .infinity, alignment: .trailing)
 
-            if let alertStatusText {
-                Text(alertStatusText)
-                    .font(sfProFont(size: 13, weight: .medium))
-                    .foregroundStyle(primaryPurple)
-                    .frame(maxWidth: .infinity, alignment: .trailing)
+            if selectedAlert != .flash {
+                Text("قوة الاهتزاز")
+                    .font(sfProFont(size: 15, weight: .medium))
+                    .foregroundStyle(primaryTextColor)
+                Slider(value: $vibrationIntensity, in: 0.2...1.0, step: 0.1)
+                    .tint(primaryPurple)
+                    .accessibilityLabel("قوة الاهتزاز")
             }
         }
         .cardStyle(background: cardBackground)
@@ -380,7 +378,7 @@ struct ContentView: View {
                 hideKeyboard()
                 stopAlerts()
                 revertChanges()
-                navigateToSecondPage = true
+                dismiss()
             } label: {
                 Text("إلغاء")
                     .font(sfProFont(size: 20, weight: .medium))
@@ -394,6 +392,7 @@ struct ContentView: View {
 
             Button {
                 hideKeyboard()
+                stopAlerts()
                 saveChanges()
             } label: {
                 Text("حفظ")
@@ -405,13 +404,15 @@ struct ContentView: View {
                     .shadow(color: primaryPurple.opacity(0.28), radius: 6, x: 0, y: 3)
             }
             .buttonStyle(InstantPressStyle())
+            .disabled(name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }
     }
 
     private func loadSavedValues() {
-        name = savedName.isEmpty ? defaultName : savedName
+        name = storage.primaryName
         selectedAlert = AlertType(rawValue: savedAlertRaw) ?? .short
-        selectedAppearance = AppearanceMode(rawValue: savedAppearanceRaw) ?? .light
+        selectedAppearance = AppearanceMode(rawValue: savedAppearanceRaw) ?? .dark
+        vibrationIntensity = Double(SilaAlertSettings.intensity)
         textSizeDelta = savedTextSizeDelta
     }
 
@@ -421,9 +422,10 @@ struct ContentView: View {
 
     private func saveChanges() {
         let cleaned = name.trimmingCharacters(in: .whitespacesAndNewlines)
-        let finalName = cleaned.isEmpty ? defaultName : cleaned
-        savedName = finalName
-        name = finalName
+        guard !cleaned.isEmpty else { return }
+        storage.setPrimaryName(cleaned)
+        name = cleaned
+        UserDefaults.standard.set(vibrationIntensity, forKey: SilaAlertSettings.intensityKey)
         savedAlertRaw = selectedAlert.rawValue
         savedAppearanceRaw = selectedAppearance.rawValue
         savedTextSizeDelta = textSizeDelta
@@ -435,75 +437,11 @@ struct ContentView: View {
     }
 
     private func stopAlerts() {
-        alertTask?.cancel()
-        alertTask = nil
-        setTorch(on: false)
-        alertStatusText = nil
+        notifier.cancelAlerts()
     }
 
     private func triggerAlertPreview(for type: AlertType) {
-        stopAlerts()
-
-        switch type {
-        case .short:
-            alertStatusText = "جاري الاهتزاز القصير (٣ ثوانٍ)..."
-            runVibration(duration: 3.0)
-        case .long:
-            alertStatusText = "جاري الاهتزاز الطويل (١٠ ثوانٍ)..."
-            runVibration(duration: 10.0)
-        case .flash:
-            if setTorch(on: true) {
-                alertStatusText = "تم تشغيل الفلاش."
-                alertTask = Task {
-                    try? await Task.sleep(nanoseconds: 3_000_000_000)
-                    guard !Task.isCancelled else { return }
-                    await MainActor.run {
-                        setTorch(on: false)
-                        alertStatusText = nil
-                    }
-                }
-            } else {
-                alertStatusText = "الفلاش غير متوفر على هذا الجهاز أو المحاكي."
-            }
-        }
-    }
-
-    private func runVibration(duration: TimeInterval) {
-        let impact = UIImpactFeedbackGenerator(style: .heavy)
-        impact.prepare()
-
-        alertTask = Task {
-            let endDate = Date().addingTimeInterval(duration)
-            while !Task.isCancelled && Date() < endDate {
-                await MainActor.run {
-                    impact.impactOccurred(intensity: 1.0)
-                    AudioServicesPlaySystemSound(kSystemSoundID_Vibrate)
-                }
-                try? await Task.sleep(nanoseconds: 650_000_000)
-            }
-            await MainActor.run {
-                alertStatusText = nil
-            }
-        }
-    }
-
-    @discardableResult
-    private func setTorch(on: Bool) -> Bool {
-        guard let device = AVCaptureDevice.default(for: .video), device.hasTorch else {
-            return false
-        }
-        do {
-            try device.lockForConfiguration()
-            if on {
-                try device.setTorchModeOn(level: AVCaptureDevice.maxAvailableTorchLevel)
-            } else {
-                device.torchMode = .off
-            }
-            device.unlockForConfiguration()
-            return true
-        } catch {
-            return false
-        }
+        notifier.previewAlert(mode: type.rawValue, intensity: Float(vibrationIntensity))
     }
 
     private func hideKeyboard() {
@@ -566,29 +504,6 @@ private struct RTLTextField: UIViewRepresentable {
         func textFieldShouldReturn(_ textField: UITextField) -> Bool {
             textField.resignFirstResponder()
             return true
-        }
-    }
-}
-
-struct SecondView: View {
-    @AppStorage("saved_name_ar_only") private var savedName: String = "سارة"
-    @AppStorage("saved_alert_type_ar_only") private var savedAlertRaw: String = "قصير"
-    @AppStorage("saved_appearance_mode_ar_only") private var savedAppearanceRaw: String = "لايت مود (فاتح)"
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        VStack(spacing: 16) {
-            Text("الصفحة الثانية")
-                .font(.system(.title, design: .default).bold())
-
-            Text("الاسم المحفوظ: \(savedName)")
-            Text("نوع التنبيه: \(savedAlertRaw)")
-            Text("المظهر: \(savedAppearanceRaw)")
-
-            Button("رجوع للإعدادات") {
-                dismiss()
-            }
-            .buttonStyle(.borderedProminent)
         }
     }
 }

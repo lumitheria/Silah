@@ -40,7 +40,6 @@ struct PulsingMicButton: View {
             .frame(width: size * 1.4, height: size * 1.4)
         }
         .buttonStyle(.plain)
-        .sensoryFeedback(.impact, trigger: isListening)
         .accessibilityLabel(isListening ? "إيقاف الاستماع مؤقتًا" : "تشغيل الاستماع")
     }
 }

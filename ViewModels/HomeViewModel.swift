@@ -12,10 +12,12 @@ final class HomeViewModel {
     var goToListening = false             // لما يصير true ننتقل لشاشة الاستماع
 
     private let storage = NameStorage()
+    private var lastPrimary = ""
 
     init() {
         savedNames = storage.load()
-        nameInput = savedNames.first ?? ""   // نعبي آخر اسم استخدمته تلقائيًا
+        lastPrimary = storage.primaryName
+        nameInput = lastPrimary.isEmpty ? (savedNames.first ?? "") : lastPrimary
     }
 
     // MARK: قراءات
@@ -27,7 +29,23 @@ final class HomeViewModel {
         }
     }
 
-    var canStart: Bool { !target.isEmpty }
+    var canStart: Bool {
+        if waitType == .name { return !target.isEmpty }
+        return (1...6).contains(target.count)
+            && target.allSatisfy { char in
+                char.wholeNumberValue != nil
+                    && char.unicodeScalars.allSatisfy { CharacterSet.decimalDigits.contains($0) }
+            }
+    }
+
+    func refreshNames() {
+        savedNames = storage.load()
+        let current = storage.primaryName
+        if current != lastPrimary {
+            lastPrimary = current
+            nameInput = current
+        }
+    }
 
     /// أول اسم محفوظ يطلع كزر سريع (مثل "سارة" في التصميم)
     var quickName: String? { savedNames.first }

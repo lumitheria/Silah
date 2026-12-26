@@ -14,3 +14,4 @@ extension Color {
                   blue:  Double(hex & 0xFF) / 255)
     }
 }
+

@@ -29,7 +29,13 @@
       "kind": "group",
       "path": "Theme",
       "children": [
-        { "path": "SilaColors.swift", "target-membership": [ "Silah/compile-sources" ] },
+        {
+          "path": "SilaColors.swift",
+          "target-membership": [
+            "Silah/compile-sources",
+            "SilahWatch Watch App/compile-sources",
+          ],
+        },
       ],
     }, {
       "kind": "group",
@@ -47,12 +53,24 @@
           "path": "Components",
           "children": [
             { "path": "BottomToolbar.swift", "target-membership": [ "Silah/compile-sources" ] },
-            { "path": "MicButton.swift", "target-membership": [ "Silah/compile-sources" ] },
+            {
+              "path": "MicButton.swift",
+              "target-membership": [
+                "Silah/compile-sources",
+                "SilahWatch Watch App/compile-sources",
+              ],
+            },
             { "path": "PrimaryButton.swift", "target-membership": [ "Silah/compile-sources" ] },
             { "path": "SavedNameChip.swift", "target-membership": [ "Silah/compile-sources" ] },
             { "path": "SilaTextField.swift", "target-membership": [ "Silah/compile-sources" ] },
             { "path": "WaitTypePicker.swift", "target-membership": [ "Silah/compile-sources" ] },
-            { "path": "PulsingMicButton.swift", "target-membership": [ "Silah/compile-sources" ] },
+            {
+              "path": "PulsingMicButton.swift",
+              "target-membership": [
+                "Silah/compile-sources",
+                "SilahWatch Watch App/compile-sources",
+              ],
+            },
             { "path": "SoftButton.swift", "target-membership": [ "Silah/compile-sources" ] },
           ],
         },

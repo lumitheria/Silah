@@ -1,14 +1,12 @@
-// xcode: set sdk=iOS
-
 import SwiftUI
 
-
 enum AppColor {
-    static let background = Color(hex: 0xF8F8F5)
+    static let background = Color(hex: 0xF5F4F2)
     static let beige = Color(hex: 0xEDD3B6)
     static let lavender = Color(hex: 0xD6D4E7)
     static let purple = Color(hex: 0x59448A)
     static let gray = Color(hex: 0x726E6E)
+    static let card = Color(hex: 0xE9E5F5)
     static let field = Color(hex: 0xFDFDFD)
 }
 
@@ -33,9 +31,9 @@ struct CommunicationCardsView: View {
                  detail: "أنا أصمّ، شكرًا لتفهمك",
                  english: "I am deaf. Thank you for understanding."),
         CommCard(icon: "timer",
-                 title: "أخبرني عند انتهاء\nالصلاة من فضلك",
-                 detail: "أخبرني عند انتهاء الصلاة من فضلك",
-                 english: "Please tell me when the prayer ends."),
+                 title: "أخبرني عند حلول دوري",
+                 detail: "أخبرني عندما يحين دوري من فضلك",
+                 english: "Please let me know when it's my turn."),
         CommCard(icon: "figure.stand.dress.line.vertical.figure",
                  title: "أين دورة المياه؟",
                  detail: "أين دورة المياه؟",
@@ -54,6 +52,7 @@ struct CommunicationCardsView: View {
                  english: "Thank you")
     ]
 
+    @Environment(\.dismiss) private var dismiss
     @State private var selectedCard: CommCard?
     @State private var showChat = false
     @State private var showAddCard = false
@@ -93,6 +92,22 @@ struct CommunicationCardsView: View {
                                 CardView(card: card)
                             }
                             .buttonStyle(.plain)
+                            .overlay(alignment: .topTrailing) {
+                                if card.icon == "text.bubble" {
+                                    Button {
+                                        cards.removeAll { $0.id == card.id }
+                                    } label: {
+                                        Image(systemName: "xmark")
+                                            .font(.system(size: 11, weight: .bold))
+                                            .foregroundStyle(.black)
+                                            .frame(width: 24, height: 24)
+                                            .background(.black.opacity(0.08), in: Circle())
+                                            .padding(8)
+                                            .contentShape(Rectangle())
+                                    }
+                                    .buttonStyle(.plain)
+                                }
+                            }
                         }
                     }
                     .padding(.horizontal, 20)
@@ -107,7 +122,7 @@ struct CommunicationCardsView: View {
                         .font(.system(size: 30))
                         .foregroundStyle(AppColor.purple)
                         .frame(width: 56, height: 56)
-                        .background(AppColor.beige.opacity(0.6), in: Circle())
+                        .background(AppColor.card, in: Circle())
                 }
                 .padding(.top, 8)
                 .padding(.bottom, 12)
@@ -134,6 +149,16 @@ struct CommunicationCardsView: View {
 
     private var toolbar: some View {
         HStack {
+            Button {
+                dismiss()
+            } label: {
+                Image(systemName: "chevron.backward")
+                    .font(.system(size: 19, weight: .semibold))
+                    .foregroundStyle(.black)
+                    .frame(width: 47, height: 47)
+                    .background(.white.opacity(0.8), in: Circle())
+                    .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
+            }
             Spacer()
             HStack(spacing: 24) {
                 Button {
@@ -185,13 +210,13 @@ struct CardView: View {
                 .lineLimit(card.english.isEmpty ? 3 : (card.title.contains("\n") ? 2 : 1))
                 .minimumScaleFactor(0.8)
                 .padding(.horizontal, 6)
-                .padding(.top, 20)
+                .padding(.top, 16)
                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
         }
         .frame(maxWidth: .infinity)
         .frame(height: 132)
         .background(.white, in: RoundedRectangle(cornerRadius: 19))
-        .shadow(color: .black.opacity(0.06), radius: 4, y: 2)
+        .shadow(color: AppColor.purple.opacity(0.14), radius: 8, y: 4)
     }
 }
 
@@ -298,18 +323,18 @@ struct PhraseSheet: View {
                 .padding(16)
             } else {
                 HStack {
-                    Spacer()
                     Button {
                         isDoctor = card != nil
                         isChatting = true
                     } label: {
                         Image(systemName: "bubble.left.and.text.bubble.right.fill")
-                            .font(.system(size: 19))
-                            .foregroundStyle(.black)
-                            .frame(width: 48, height: 48)
-                            .background(.white, in: Circle())
-                            .shadow(color: .black.opacity(0.12), radius: 8)
+                            .font(.system(size: 22))
+                            .foregroundStyle(AppColor.purple)
+                            .frame(width: 56, height: 56)
+                            .background(.white.opacity(0.8), in: Circle())
+                            .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
                     }
+                    Spacer()
                 }
                 .padding(.horizontal, 32)
                 .padding(.bottom, 32)
@@ -317,6 +342,7 @@ struct PhraseSheet: View {
         }
         .presentationDetents(isChatting ? [.height(464), .large] : [.height(464)])
         .presentationDragIndicator(.hidden)
+        .presentationCornerRadius(32)
         .presentationBackground(.white)
         .onAppear {
             if card == nil { isChatting = true }

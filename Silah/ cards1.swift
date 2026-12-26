@@ -172,7 +172,7 @@ struct CommunicationCardsView: View {
                 }
             }
             .font(.system(size: 19))
-            .foregroundStyle(.black)
+            .foregroundStyle(AppColor.purple)
             .padding(.horizontal, 16)
             .frame(height: 47)
             .background(.white.opacity(0.8), in: Capsule())

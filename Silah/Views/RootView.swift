@@ -1,0 +1,129 @@
+import SwiftUI
+import UIKit
+
+struct RootView: View {
+    let isStorageTemporary: Bool
+
+    @Environment(QueueViewModel.self) private var queue
+    @Environment(RootViewModel.self) private var root
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
+
+    init(isStorageTemporary: Bool) {
+        self.isStorageTemporary = isStorageTemporary
+    }
+
+    var body: some View {
+        @Bindable var root = root
+        ZStack {
+            PageBackground()
+            if root.isShowingSplash {
+                SplashView()
+                    .transition(.opacity)
+            } else {
+                ZStack {
+                    screen
+                        .accessibilityHidden(queue.isAskingIfStillHere)
+                    if queue.isAskingIfStillHere {
+                        StillHereView()
+                    }
+                }
+                .safeAreaInset(edge: .top, spacing: 0) { TopBar() }
+                .accessibilityHidden(root.guide.step != nil)
+            }
+            if root.isShowingSaved {
+                SavedToast()
+                    .transition(.opacity)
+            }
+            if let step = root.guide.step {
+                GuideOverlay(step: step)
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.4), value: root.isShowingSplash)
+        .animation(.easeInOut(duration: 0.4), value: root.guide.step == nil)
+        .animation(.easeInOut(duration: 0.3), value: root.isShowingSaved)
+        .animation(.easeInOut(duration: 0.4), value: settings.hasSeenWelcome)
+        .animation(.easeInOut(duration: 0.4), value: queue.phase)
+        .fullScreenCover(item: $root.page) { page in
+            Group {
+                switch page {
+                case .settings: SettingsView(isStorageTemporary: isStorageTemporary)
+                case .phrases: PhrasesView()
+                }
+            }
+            .appPreferences()
+        }
+        .alert(
+            Text(queue.problem?.title ?? "Can't listen right now"),
+            isPresented: Binding(
+                get: { queue.problem != nil },
+                set: { if !$0 { queue.problem = nil } }
+            ),
+            presenting: queue.problem
+        ) { problem in
+            if problem.needsSettings {
+                Button("Open Settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+                Button("Cancel", role: .cancel) {}
+            } else {
+                Button("OK", role: .cancel) {}
+            }
+        } message: { problem in
+            Text(problem.message)
+        }
+        .appPreferences()
+        .task { await root.finishSplash() }
+        .onChange(of: settings.language, initial: true) { _, language in
+            language.applyToTextFields()
+        }
+        .onChange(of: settings.appearance, initial: true) { _, appearance in
+            appearance.apply()
+        }
+        .onChange(of: scenePhase, initial: true) { _, phase in
+            queue.isAppActive = phase == .active
+            if phase == .active { settings.appearance.apply() }
+        }
+        .onChange(of: queue.phase) { _, phase in
+            if phase == .heard { root.showQueue() }
+        }
+        .onChange(of: queue.isAskingIfStillHere) { _, isAsking in
+            if isAsking { root.showQueue() }
+        }
+    }
+
+    @ViewBuilder
+    private var screen: some View {
+        if !settings.hasSeenWelcome {
+            WelcomeView()
+        } else {
+            switch queue.phase {
+            case .starting where queue.isRetrying, .listening, .paused, .heard: WaitingView()
+            case .idle, .starting: ReadyView()
+            case .called: CalledView()
+            }
+        }
+    }
+}
+
+/// Confirms for a moment that Settings were saved.
+private struct SavedToast: View {
+    init() {}
+
+    var body: some View {
+        VStack {
+            Text("Settings saved")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.onSoftFill)
+                .padding(.horizontal, 22)
+                .padding(.vertical, 12)
+                .background(Theme.toast, in: Capsule())
+                .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
+            Spacer()
+        }
+        .padding(.top, 70)
+        .allowsHitTesting(false)
+    }
+}

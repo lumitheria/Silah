@@ -83,29 +83,40 @@ struct CommunicationCardsView: View {
                 }
                 .padding(.horizontal, 20)
 
-                ScrollView {
-                    LazyVGrid(columns: columns, spacing: 54) {
-                        ForEach(cards) { card in
-                            Button {
-                                selectedCard = card
-                            } label: {
-                                CardView(card: card)
-                            }
-                            .buttonStyle(.plain)
-                            .contextMenu {
-                                if card.icon == "text.bubble" {
-                                    Button(role: .destructive) {
-                                        cards.removeAll { $0.id == card.id }
-                                    } label: {
-                                        Label("حذف البطاقة", systemImage: "trash")
+                ScrollViewReader { proxy in
+                    ScrollView {
+                        LazyVGrid(columns: columns, spacing: 54) {
+                            ForEach(cards) { card in
+                                Button {
+                                    selectedCard = card
+                                } label: {
+                                    CardView(card: card)
+                                }
+                                .buttonStyle(.plain)
+                                .contextMenu {
+                                    if card.icon == "text.bubble" {
+                                        Button(role: .destructive) {
+                                            cards.removeAll { $0.id == card.id }
+                                        } label: {
+                                            Label("حذف البطاقة", systemImage: "trash")
+                                        }
                                     }
                                 }
                             }
                         }
+                        .padding(.horizontal, 20)
+                        .padding(.top, 18)
+                        .padding(.bottom, 20)
                     }
-                    .padding(.horizontal, 20)
-                    .padding(.top, 18)
-                    .padding(.bottom, 20)
+                    .onChange(of: cards.count) { oldCount, newCount in
+                        guard newCount > oldCount, let last = cards.last else { return }
+                        Task {
+                            try? await Task.sleep(for: .milliseconds(400))
+                            withAnimation {
+                                proxy.scrollTo(last.id, anchor: .bottom)
+                            }
+                        }
+                    }
                 }
 
                 Button {

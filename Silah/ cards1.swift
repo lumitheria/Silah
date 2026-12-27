@@ -92,20 +92,13 @@ struct CommunicationCardsView: View {
                                 CardView(card: card)
                             }
                             .buttonStyle(.plain)
-                            .overlay(alignment: .topTrailing) {
+                            .contextMenu {
                                 if card.icon == "text.bubble" {
-                                    Button {
+                                    Button(role: .destructive) {
                                         cards.removeAll { $0.id == card.id }
                                     } label: {
-                                        Image(systemName: "xmark")
-                                            .font(.system(size: 11, weight: .bold))
-                                            .foregroundStyle(.black)
-                                            .frame(width: 24, height: 24)
-                                            .background(.black.opacity(0.08), in: Circle())
-                                            .padding(8)
-                                            .contentShape(Rectangle())
+                                        Label("حذف البطاقة", systemImage: "trash")
                                     }
-                                    .buttonStyle(.plain)
                                 }
                             }
                         }
@@ -125,7 +118,14 @@ struct CommunicationCardsView: View {
                         .background(AppColor.card, in: Circle())
                 }
                 .padding(.top, 8)
-                .padding(.bottom, 12)
+                .padding(.bottom, 8)
+
+                if cards.contains(where: { $0.icon == "text.bubble" }) {
+                    Text("اضغط مطولًا على بطاقة أضفتها لحذفها.")
+                        .font(.system(size: 13))
+                        .foregroundStyle(AppColor.gray)
+                        .padding(.bottom, 8)
+                }
             }
         }
         .ignoresSafeArea(.keyboard)

@@ -85,7 +85,6 @@ struct SettingsView: View {
             Text("Tap a type to try it.")
                 .font(.footnote)
                 .foregroundStyle(Theme.secondaryText)
-            if settings.alertStyle != .flash { strengthSlider }
         }
     }
 

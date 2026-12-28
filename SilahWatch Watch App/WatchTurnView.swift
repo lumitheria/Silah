@@ -2,7 +2,7 @@ import SwiftUI
 
 /// ⌚ شاشة الساعة 2: جاء دورك
 struct WatchTurnView: View {
-    var number: String = "58"
+    var number: String = "حنين"
     var onDone: () -> Void = {}       // زر «تم»
     var onRelisten: () -> Void = {}   // زر ↻
 

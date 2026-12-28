@@ -24,6 +24,13 @@
       "children": [
         { "path": "NameStorage.swift", "target-membership": [ "Silah/compile-sources" ] },
         { "path": "ListeningService.swift", "target-membership": [ "Silah/compile-sources" ] },
+        {
+          "path": "WatchLink.swift",
+          "target-membership": [
+            "Silah/compile-sources",
+            "SilahWatch Watch App/compile-sources",
+          ],
+        },
       ],
     }, {
       "kind": "group",

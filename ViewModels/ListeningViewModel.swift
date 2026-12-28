@@ -2,6 +2,7 @@ import Foundation
 import Observation
 
 /// العقل حق شاشة الاستماع
+@MainActor // جديد
 @Observable
 final class ListeningViewModel {
     let target: String
@@ -15,8 +16,10 @@ final class ListeningViewModel {
         self.service = service
         service.onTargetHeard = { [weak self] in
             DispatchQueue.main.async {
-                self?.heard = true
-                self?.isListening = false
+                guard let self else { return }
+                self.heard = true
+                self.isListening = false
+                WatchLink.shared.send(.turn, name: self.target) // جديد: جا دورك
             }
         }
     }
@@ -25,11 +28,13 @@ final class ListeningViewModel {
         guard !isListening else { return }
         service.start(listeningFor: target)
         isListening = true
+        WatchLink.shared.send(.listening, name: target) // جديد: بدأ يسمع
     }
 
     func pause() {
         service.stop()
         isListening = false
+        tellWatchStopped() // جديد
     }
 
     func toggle() {
@@ -39,5 +44,12 @@ final class ListeningViewModel {
     func stop() {
         service.stop()
         isListening = false
+        tellWatchStopped() // جديد
+    }
+
+    // جديد: يبلغ الساعة أنه وقف، إلا لو طالع فيها «جا دورك»
+    private func tellWatchStopped() {
+        guard WatchLink.shared.status != .turn else { return }
+        WatchLink.shared.send(.idle, name: target)
     }
 }

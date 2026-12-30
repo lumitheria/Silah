@@ -500,6 +500,9 @@
         }
       }
     },
+    "First, middle, and family name" : {
+
+    },
     "Flash" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -533,6 +536,9 @@
           }
         }
       }
+    },
+    "Full name" : {
+
     },
     "Getting ready…" : {
       "extractionState" : "manual",
@@ -1435,6 +1441,9 @@
         }
       }
     },
+    "Tap to skip" : {
+
+    },
     "Tell me when it's my turn" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1638,6 +1647,9 @@
           }
         }
       }
+    },
+    "We listen for your first name and use your full name to verify your turn." : {
+
     },
     "We use it to know when you're called, and save it for next time." : {
       "extractionState" : "manual",
@@ -1915,6 +1927,9 @@
     "اضغط على عبارة لتظهر بخط كبير لمن حولك" : {
 
     },
+    "اضغط للتخطي" : {
+
+    },
     "اضغط مطولًا على بطاقة أضفتها لحذفها." : {
 
     },
@@ -1934,6 +1949,12 @@
 
     },
     "الاسم" : {
+
+    },
+    "الاسم الأول، اسم الأب، اسم العائلة" : {
+
+    },
+    "الاسم الثلاثي" : {
 
     },
     "البطاقات" : {
@@ -2003,6 +2024,9 @@
 
     },
     "نستمع إلى النداء نيابةً عنك، وننبهك بالاهتزاز\nعندما يُنادى اسمك" : {
+
+    },
+    "نستمع لاسمك الأول، ونستخدم الاسم الثلاثي للتحقق من دورك." : {
 
     },
     "نستمع للنداء وننبهك وفق إعداداتك عند اكتشاف نداء محتمل." : {

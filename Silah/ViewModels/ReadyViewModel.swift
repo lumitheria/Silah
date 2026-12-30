@@ -82,7 +82,7 @@ final class ReadyViewModel {
 
     func finishEditing(saved: [SavedName], settings: AppSettings, in context: ModelContext) {
         let newName = editedName.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !NameText.tokens(newName).isEmpty else { return }
+        guard WaitTarget.isFullName(newName) else { return }
         copies(of: nameBeingEdited, in: saved).forEach { $0.text = newName }
         if isSame(settings.name, nameBeingEdited) { settings.name = newName }
         try? context.save()

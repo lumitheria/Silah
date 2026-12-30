@@ -9,6 +9,7 @@ struct RootView: View {
     @Environment(AppSettings.self) private var settings
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
+    @State private var showsCallConfirmation = false
 
     init(isStorageTemporary: Bool) {
         self.isStorageTemporary = isStorageTemporary
@@ -20,6 +21,23 @@ struct RootView: View {
             PageBackground()
             if root.isShowingSplash {
                 SplashView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .overlay(alignment: .bottom) {
+                        Text(settings.language.isArabic
+                             ? "اضغط للتخطي"
+                             : "Tap to skip")
+                            .font(.footnote)
+                            .foregroundStyle(Theme.brand)
+                            .padding(.bottom, 32)
+                    }
+                    .contentShape(Rectangle())
+                    .onTapGesture {
+                        root.skipSplash()
+                    }
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction {
+                        root.skipSplash()
+                    }
                     .transition(.opacity)
             } else {
                 ZStack {
@@ -29,7 +47,7 @@ struct RootView: View {
                         StillHereView()
                     }
                 }
-                .safeAreaInset(edge: .top, spacing: 0) { TopBar() }
+                .safeAreaInset(edge: .top, spacing: 0) { callAwareTopBar }
                 .accessibilityHidden(root.guide.step != nil)
             }
             if root.isShowingSaved {
@@ -87,11 +105,35 @@ struct RootView: View {
             if phase == .active { settings.appearance.apply() }
         }
         .onChange(of: queue.phase) { _, phase in
+            if phase != .called { showsCallConfirmation = false }
             if phase == .heard { root.showQueue() }
         }
         .onChange(of: queue.isAskingIfStillHere) { _, isAsking in
             if isAsking { root.showQueue() }
         }
+    }
+
+    private var callAwareTopBar: some View {
+        TopBar()
+            .frame(maxWidth: .infinity, alignment: .trailing)
+            .overlay(alignment: .leading) {
+                if queue.phase == .called && showsCallConfirmation && !queue.isAskingIfStillHere {
+                    Button {
+                        showsCallConfirmation = false
+                    } label: {
+                        Image(systemName: "chevron.backward")
+                            .font(.system(size: 22, weight: .semibold))
+                            .foregroundStyle(Theme.brand)
+                            .frame(width: 48, height: 48)
+                            .background(Theme.card, in: Circle())
+                            .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(Text(verbatim: settings.language.isArabic
+                        ? "الرجوع للتذكرة" : "Back to ticket"))
+                    .padding(.horizontal, 20)
+                }
+            }
     }
 
     @ViewBuilder
@@ -102,7 +144,7 @@ struct RootView: View {
             switch queue.phase {
             case .starting where queue.isRetrying, .listening, .paused, .heard: WaitingView()
             case .idle, .starting: ReadyView()
-            case .called: CalledView()
+            case .called: CalledView(showsConfirmation: $showsCallConfirmation)
             }
         }
     }

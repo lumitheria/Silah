@@ -1,0 +1,27 @@
+SignLetters.xcassets — Arabic fingerspelling prototype assets
+
+Images cropped (without altering the gestures) from Figure 3, "The selected ArSLA dataset", in:
+Zaran Alsaadi, Easa Alshamani, Mohammed Alrehaili, Abdulmajeed Ayesh D. Alrashdi, Saleh Albelwi and Abdelrahman Osman Elfaki,
+"A Real Time Arabic Sign Language Alphabets (ArSLA) Recognition Model Using Deep Learning Architecture", Computers 2022, 11(5), 78.
+https://doi.org/10.3390/computers11050078
+Article license: Creative Commons Attribution 4.0 International (CC BY 4.0).
+https://creativecommons.org/licenses/by/4.0/
+
+The figure reproduces examples from the ArASL dataset:
+Ghazanfar Latif, Nazeeruddin Mohammad, Jaafar Alghazo, Roaa AlKhalaf and Rawan AlKhalaf.
+"Arabic Alphabets Sign Language Dataset (ArASL)", Mendeley Data, V1, 2018.
+https://doi.org/10.17632/y7pckrw6z2.1
+Data license: CC BY 4.0.
+
+Modifications: individual photographs extracted from the chart, resized, converted to PNG, and named by Unicode character. This version additionally applies manually traced alpha masks to remove photographic backgrounds (without generating new hand gestures), with transparent edge padding and tighter cropping. Minor edge cropping or mask imperfections are possible.
+Mapping: the chart's letter labelled Yā (fourth row, fourth column) is used for ي. The separate Yāa sample is not used.
+Images are static Arabic fingerspelling examples and must be reviewed with fluent Saudi Sign Language users before release.
+29 image sets: 28 base Arabic letters and ة. No number or other variant images are included.
+Keep this attribution with the images and credit the sources in the app's acknowledgements; no endorsement by the authors is implied.
+
+Installation:
+1. Extract the ZIP.
+2. Add SignLetters.xcassets to the Silah target in Xcode. Do not replace your current Assets.xcassets.
+3. Build the app. The existing SignKeyboard.swift uses names like sign_0627 automatically.
+4. If importing the individual .imageset folders into your existing asset catalog instead, do not duplicate names.
+5. To update an existing installation, locate the existing SignLetters.xcassets in Finder and replace that entire catalog with this one. Do not add a second catalog with the same asset names.

@@ -140,6 +140,111 @@ enum SilaNameMatcher {
         return output
     }
 
+    // Original spellings from the supplied name datasets, for presentation only.
+    private static let displaySpellings: [String: [String]] = {
+        guard let url = Bundle.main.url(
+            forResource: "sila_display_spellings", withExtension: "json"
+        ),
+        let data = try? Data(contentsOf: url),
+        let spellings = try? JSONDecoder().decode([String: [String]].self, from: data)
+        else { return [:] }
+        return spellings
+    }()
+
+    // Convert the display of the complete name, without modifying the
+    // listening target, stored name, or matching rules.
+    static func displayName(_ original: String, arabic: Bool, isNumber: Bool) -> String {
+        guard !isNumber else { return original }
+        let clean = original.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !clean.isEmpty else { return original }
+        let words = clean.split(whereSeparator: \.isWhitespace).map(String.init)
+
+        // Convert whole known compound names before trying each word.
+        var pieces: [String] = []
+        var index = 0
+        while index < words.count {
+            let word = words[index]
+            if containsArabic(word) == arabic {
+                pieces.append(word)
+                index += 1
+                continue
+            }
+
+            var replacement: String?
+            var consumed = 1
+            for length in stride(from: min(3, words.count - index), through: 1, by: -1) {
+                let span = words[index..<(index + length)]
+                guard span.allSatisfy({ containsArabic($0) != arabic }) else { continue }
+                if let known = cardSpelling(span.joined(separator: " "), arabic: arabic) {
+                    replacement = known
+                    consumed = length
+                    break
+                }
+            }
+
+            // An unseen Arabic word can be transliterated approximately.
+            // Unresolved English words retain their original spelling.
+            if replacement == nil && !arabic,
+               let latin = word.applyingTransform(.toLatin, reverse: false),
+               !containsArabic(latin) {
+                replacement = titleFirst(latin.folding(options: .diacriticInsensitive, locale: nil))
+            }
+
+            pieces.append(replacement ?? word)
+            index += consumed
+        }
+
+        let converted = pieces.joined(separator: " ")
+        // The full registered name is never lost or guessed away.
+        return converted == clean ? original : "\(converted) (\(original))"
+    }
+
+    private static func cardSpelling(_ name: String, arabic: Bool) -> String? {
+        if !arabic { return knownDisplayName(name, wantsArabic: false) }
+
+        var key = latinKey(name)
+        // Allow exact dictionary aliases written with a joined Al/El prefix.
+        // This affects display only, not recognition.
+        if reverseIndex[key] == nil, !key.contains(" "),
+           key.count > 2, key.hasPrefix("al") || key.hasPrefix("el") {
+            let spaced = String(key.prefix(2)) + " " + String(key.dropFirst(2))
+            if reverseIndex[spaced] != nil { key = spaced }
+        }
+        let candidates = reverseIndex[key] ?? []
+        if candidates.count == 1, let candidate = candidates.first {
+            return canonicalSpelling(candidate) ?? candidate
+        }
+
+        // Prefer actual spellings from our supplied source names.
+        // Only consider matches in the first two aliases; no fuzzy matching.
+        // The rank is a suggestion, not proof of identity.
+        var ranked: [(name: String, canonical: Bool, count: Int, index: Int)] = []
+        for candidate in candidates {
+            guard let aliases = dictionary[candidate],
+                  let position = aliases.firstIndex(where: { latinKey($0) == key }),
+                  position < 2 else { continue }
+            let canonical = canonicalSpelling(candidate)
+            ranked.append((canonical ?? candidate, canonical != nil, aliases.count, position))
+        }
+        ranked.sort {
+            if $0.canonical != $1.canonical { return $0.canonical && !$1.canonical }
+            if $0.count != $1.count { return $0.count > $1.count }
+            if $0.index != $1.index { return $0.index < $1.index }
+            return $0.name < $1.name
+        }
+        guard let best = ranked.first else { return nil }
+        if ranked.count > 1,
+           ranked[1].canonical == best.canonical,
+           ranked[1].count == best.count,
+           ranked[1].index == best.index { return nil }
+        return best.name
+    }
+
+    private static func canonicalSpelling(_ key: String) -> String? {
+        guard let spellings = displaySpellings[key], spellings.count == 1 else { return nil }
+        return spellings.first
+    }
+
     private static func knownDisplayName(_ name: String, wantsArabic: Bool) -> String? {
         if wantsArabic {
             let candidates = reverseIndex[latinKey(name)] ?? []

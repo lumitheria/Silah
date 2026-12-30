@@ -26,13 +26,33 @@ struct WelcomeView: View {
             .padding(.horizontal, 40)
             Spacer(minLength: 24)
             BottomPanel {
-                AppTextField(title: "Your name", prompt: "Write your name", text: $viewModel.name)
-                    .textContentType(.givenName)
+                AppTextField(
+                    title: settings.language.isArabic ? "الاسم الثلاثي" : "Full name",
+                    prompt: settings.language.isArabic ? "الاسم الأول، اسم الأب، اسم العائلة" : "First, middle, and family name",
+                    text: $viewModel.name
+                )
+                    .textContentType(.name)
                     .submitLabel(.done)
                     .focused($isTyping)
-                Note(text: "We use it to know when you're called, and save it for next time.")
-                Button("Start") { viewModel.finish(settings: settings) }
-                    .buttonStyle(.app(.strong))
+                Note(text: settings.language.isArabic
+                     ? "نستمع لاسمك الأول، ونستخدم الاسم الثلاثي للتحقق من دورك."
+                     : "We listen for your first name and use your full name to verify your turn.")
+                if !viewModel.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && !viewModel.canFinish {
+                    Text(verbatim: settings.language.isArabic
+                         ? "اكتب اسمك الثلاثي للمتابعة."
+                         : "Enter your first, middle, and family name to continue.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondaryText)
+                }
+                Button {
+                    viewModel.finish(settings: settings)
+                } label: {
+                    Text(verbatim: viewModel.name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                         ? (settings.language.isArabic ? "تخطي" : "Skip")
+                         : (settings.language.isArabic ? "ابدأ" : "Start"))
+                }
+                .buttonStyle(.app(.strong))
+                .disabled(!viewModel.canFinish)
             }
         }
     }

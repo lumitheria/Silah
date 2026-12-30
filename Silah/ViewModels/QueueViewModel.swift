@@ -33,6 +33,9 @@ final class QueueViewModel {
         }
     }
     private(set) var ticketLabel = ""
+    // Only the reception verification card shows the full registered name.
+    private(set) var verificationLabel = ""
+    private(set) var verificationIsNumber = false
     /// Raw recognition result, retained after the microphone is released.
     private(set) var detectedCall: SilaDetectedCall?
 
@@ -108,7 +111,9 @@ final class QueueViewModel {
     func start(_ target: WaitTarget) {
         guard phase == .idle, target.isValid else { return }
         self.target = target
-        ticketLabel = target.label
+        verificationLabel = target.label
+        verificationIsNumber = target.waitType == .number
+        ticketLabel = verificationIsNumber ? target.label : target.spokenText
         waitingSince = Date()
         isRetrying = false
         listen()

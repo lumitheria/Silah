@@ -2,7 +2,7 @@ import SwiftData
 import SwiftUI
 
 struct ReadyView: View {
-    private enum Field { case number, name }
+    private enum Field { case name }
 
     @Environment(QueueViewModel.self) private var queue
     @Environment(RootViewModel.self) private var root
@@ -11,6 +11,7 @@ struct ReadyView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Query(sort: \SavedName.createdAt, order: .reverse) private var savedNames: [SavedName]
     @State private var viewModel = ReadyViewModel()
+    @State private var showNumberPad = false
     @FocusState private var focusedField: Field?
 
     init() {}
@@ -44,6 +45,7 @@ struct ReadyView: View {
         }
         .animation(reduceMotion ? nil : .spring(duration: 0.4), value: focusedField)
         .animation(reduceMotion ? nil : .spring(duration: 0.4), value: isShowingSuggestions)
+        .animation(reduceMotion ? nil : .spring(duration: 0.4), value: showNumberPad)
         .task {
             // Let the page settle first, so the light lands on the buttons.
             try? await Task.sleep(for: .milliseconds(600))
@@ -59,11 +61,22 @@ struct ReadyView: View {
                 }
             }
         }
+        .onChange(of: viewModel.waitType) { _, type in
+            showNumberPad = false
+            if type == .number { focusedField = nil }
+        }
+        .onChange(of: viewModel.isSettingUp) { _, isSettingUp in
+            if !isSettingUp { showNumberPad = false }
+        }
+        .onDisappear {
+            showNumberPad = false
+        }
         .alert("Edit name", isPresented: $viewModel.isEditingName) {
-            TextField("Name", text: $viewModel.editedName)
+            TextField(settings.language.isArabic ? "الاسم الثلاثي" : "Full name", text: $viewModel.editedName)
             Button("Save") {
                 viewModel.finishEditing(saved: savedNames, settings: settings, in: context)
             }
+            .disabled(!WaitTarget.isFullName(viewModel.editedName))
             Button("Cancel", role: .cancel) {}
         }
     }
@@ -78,6 +91,7 @@ struct ReadyView: View {
 
     private var micDiameter: CGFloat {
         guard viewModel.isSettingUp else { return 240 }
+        if viewModel.waitType == .number { return showNumberPad ? 100 : 200 }
         return focusedField == nil ? 200 : 120
     }
 
@@ -121,17 +135,28 @@ struct ReadyView: View {
             .guideTarget(.waitType, in: root.guide)
             switch viewModel.waitType {
             case .number:
-                AppTextField(title: "Queue number", prompt: "Write the number", text: $viewModel.number)
-                    .keyboardType(.numbersAndPunctuation)
-                    .submitLabel(.done)
-                    .focused($focusedField, equals: .number)
+                queueNumberPad
                     .guideTarget(.field, in: root.guide)
             case .name:
-                AppTextField(title: "Name", prompt: "Write a name", text: $viewModel.typedName)
+                AppTextField(
+                    title: settings.language.isArabic ? "الاسم الثلاثي" : "Full name",
+                    prompt: settings.language.isArabic ? "الاسم الأول، اسم الأب، اسم العائلة" : "First, middle, and family name",
+                    text: $viewModel.typedName
+                )
+                    .textContentType(.name)
                     .submitLabel(.done)
                     .focused($focusedField, equals: .name)
                     .guideTarget(.field, in: root.guide)
-                if isShowingSuggestions { suggestionList }
+                if isShowingSuggestions {
+                    suggestionList
+                } else if !viewModel.typedName.isEmpty && !WaitTarget.isFullName(viewModel.typedName) {
+                    Text(verbatim: settings.language.isArabic
+                         ? "أدخل الاسم الثلاثي للتحقق من دورك."
+                         : "Enter your full name to verify your turn.")
+                        .font(.footnote)
+                        .foregroundStyle(Theme.secondaryText)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
             }
             Button(action: start) {
                 if queue.phase == .starting { Text("Getting ready…") } else { Text("Start") }
@@ -140,6 +165,103 @@ struct ReadyView: View {
             .disabled(queue.phase != .idle || viewModel.target == nil)
             .guideTarget(.start, in: root.guide)
         }
+    }
+
+    // The queue number uses an in-app keypad, so no system keyboard appears.
+    private var queueNumberPad: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(verbatim: settings.language.isArabic ? "رقم الدور" : "Queue number")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(Theme.text)
+
+            Button {
+                focusedField = nil
+                showNumberPad.toggle()
+            } label: {
+                Text(verbatim: viewModel.number.isEmpty
+                     ? (settings.language.isArabic ? "أدخل رقم الدور" : "Enter queue number")
+                     : viewModel.number)
+                    .font(.title2.weight(.semibold))
+                    .foregroundStyle(viewModel.number.isEmpty ? Theme.secondaryText : Theme.text)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.5)
+                    .frame(maxWidth: .infinity, minHeight: 52)
+                    .padding(.horizontal, 12)
+                    .background(Theme.input, in: RoundedRectangle(cornerRadius: 14))
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 14)
+                            .strokeBorder(Theme.brand.opacity(showNumberPad ? 1 : 0.35),
+                                          lineWidth: showNumberPad ? 2 : 1)
+                    }
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel(Text(verbatim: settings.language.isArabic ? "رقم الدور" : "Queue number"))
+            .accessibilityValue(Text(verbatim: viewModel.number))
+            .accessibilityHint(Text(verbatim: settings.language.isArabic
+                                    ? (showNumberPad ? "إغلاق لوحة الأرقام" : "فتح لوحة الأرقام")
+                                    : (showNumberPad ? "Hide number pad" : "Show number pad")))
+
+            if showNumberPad {
+                VStack(spacing: 8) {
+                  
+
+                    LazyVGrid(
+                        columns: Array(repeating: GridItem(.flexible(), spacing: 8), count: 3),
+                        spacing: 8
+                    ) {
+                        ForEach(["1", "2", "3", "4", "5", "6", "7", "8", "9", "clear", "0", "delete"], id: \.self) { key in
+                            numberKey(key)
+                        }
+                    }
+                    .environment(\.layoutDirection, .leftToRight)
+                }
+                .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .bottom)))
+            }
+        }
+    }
+
+    private func numberKey(_ key: String) -> some View {
+        let isAction = key == "clear" || key == "delete"
+        let label = key == "clear"
+            ? (settings.language.isArabic ? "مسح الرقم" : "Clear number")
+            : key == "delete"
+            ? (settings.language.isArabic ? "حذف آخر رقم" : "Delete last digit")
+            : key
+
+        return Button {
+            switch key {
+            case "clear":
+                viewModel.number = ""
+            case "delete":
+                if !viewModel.number.isEmpty { viewModel.number.removeLast() }
+            default:
+                viewModel.number.append(contentsOf: key)
+            }
+        } label: {
+            Group {
+                if key == "clear" {
+                    Image(systemName: "trash")
+                } else if key == "delete" {
+                    Image(systemName: "delete.left")
+                } else {
+                    Text(verbatim: key)
+                }
+            }
+            .font(.system(size: 20, weight: .semibold))
+            .foregroundStyle(Theme.brand)
+            .frame(maxWidth: .infinity, minHeight: 46)
+            .background(Theme.softFill, in: RoundedRectangle(cornerRadius: 12))
+            .overlay {
+                RoundedRectangle(cornerRadius: 12)
+                    .strokeBorder(Theme.brand.opacity(0.16), lineWidth: 1)
+            }
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .disabled(isAction && viewModel.number.isEmpty)
+        .opacity(isAction && viewModel.number.isEmpty ? 0.45 : 1)
+        .accessibilityLabel(Text(verbatim: label))
     }
 
     /// Names used before drop down under the field while typing. Each can be edited or deleted.
@@ -191,6 +313,7 @@ struct ReadyView: View {
 
     private func start() {
         guard let target = viewModel.target else { return }
+        showNumberPad = false
         focusedField = nil
         viewModel.remember(target, names: names, in: context)
         queue.start(target)

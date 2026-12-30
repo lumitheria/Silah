@@ -182,7 +182,28 @@ private struct CardDetailSheet: View {
     @Environment(QueueViewModel.self) private var queue
     @Environment(\.dismiss) private var dismiss
     @State private var viewModel: ChatViewModel
+    @Environment(AppSettings.self) private var settings
     @FocusState private var isTyping: Bool
+    @State private var prefersSignKeyboard = false
+    @State private var showsCardSigns = false
+    @State private var detent: PresentationDetent = .height(464)
+
+    private var usesSignKeyboard: Bool { !viewModel.isReply && prefersSignKeyboard }
+
+    // This is a transient preview of the draft, not another conversation message.
+    private var showsDraftPreview: Bool {
+        usesSignKeyboard && viewModel.canSend
+    }
+
+    private func label(_ arabic: String, _ english: String) -> String {
+        settings.language.isArabic ? arabic : english
+    }
+
+    private func arabicText(for card: PhrasesViewModel.Card) -> String? {
+        if SignAlphabet.hasArabicLetters(in: card.detail) { return card.detail }
+        if SignAlphabet.hasArabicLetters(in: card.translation) { return card.translation }
+        return nil
+    }
 
     init(card: PhrasesViewModel.Card?) {
         self.card = card
@@ -191,22 +212,38 @@ private struct CardDetailSheet: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            HStack {
-                Spacer()
-                CloseButton { dismiss() }
-            }
-            .padding(.horizontal, 24)
-            .padding(.top, 24)
+          
             if let card, !viewModel.isChatting {
                 phrase(card)
                 actions(card)
             } else {
-                conversation
+                // The preview occupies the dedicated area above the controls.
+                // Keep the conversation alive behind it so its messages and
+                // scroll position are preserved when the draft is sent.
+                ZStack {
+                    conversation
+                        .opacity(showsDraftPreview ? 0 : 1)
+                        .allowsHitTesting(!showsDraftPreview)
+                        .accessibilityHidden(showsDraftPreview)
+
+                    if showsDraftPreview {
+                        SignDraftPreview(text: viewModel.draft)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 8)
+                    }
+                }
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
                 composer
             }
         }
-        // The conversation opens at the same height as a card. The keyboard waits for a tap.
-        .presentationDetents([.height(464)])
+        // Keep the original height, with room to expand for the sign keyboard.
+        .presentationDetents([.height(464), .large], selection: $detent)
+        .onChange(of: usesSignKeyboard) { _, active in
+            if active {
+                isTyping = false
+                detent = .large
+            }
+        }
         .presentationCornerRadius(32)
         .presentationBackground(Theme.card)
     }
@@ -214,14 +251,17 @@ private struct CardDetailSheet: View {
     private func phrase(_ card: PhrasesViewModel.Card) -> some View {
         FittingPage {
             Spacer(minLength: 0)
+
             Text(verbatim: card.detail)
                 .font(.largeTitle.bold())
                 .minimumScaleFactor(0.6)
+
             if !card.translation.isEmpty {
                 Text(verbatim: card.translation)
                     .font(.title3.bold())
                     .padding(.top, 24)
             }
+
             Spacer(minLength: 0)
         }
         .foregroundStyle(Theme.text)
@@ -264,11 +304,15 @@ private struct CardDetailSheet: View {
                     ForEach(viewModel.messages) { message in
                         ChatBubble(message: message).id(message.id)
                     }
+                    Color.clear
+                        .frame(height: 1)
+                        .id("conversation-bottom")
+                        .accessibilityHidden(true)
                 }
                 .padding(16)
             }
             .onChange(of: viewModel.messages.count) {
-                if let last = viewModel.messages.last { proxy.scrollTo(last.id, anchor: .bottom) }
+                proxy.scrollTo("conversation-bottom", anchor: .bottom)
             }
         }
     }
@@ -280,12 +324,39 @@ private struct CardDetailSheet: View {
                 writerButton("My message", isReply: false)
                 writerButton("Their reply", isReply: true)
             }
+            if !viewModel.isReply {
+                Button {
+                    isTyping = false
+                    prefersSignKeyboard.toggle()
+                    if !prefersSignKeyboard { isTyping = true }
+                } label: {
+                    HStack {
+                        Image(systemName: usesSignKeyboard ? "keyboard" : "hand.raised")
+                        Text(verbatim: usesSignKeyboard
+                             ? label("الكيبورد العادي", "Text keyboard")
+                             : label("الكيبورد الإشاري", "Sign keyboard"))
+                        Spacer()
+                    }
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(Theme.onSoftFill)
+                    .padding(10)
+                    .background(Theme.softFill, in: RoundedRectangle(cornerRadius: 12))
+                }
+                .buttonStyle(.plain)
+            }
             HStack(spacing: 8) {
-                AppTextField(title: "Message", prompt: viewModel.isReply ? "Please write your reply here" : "Write your own phrase",
-                             text: $viewModel.draft)
-                    .focused($isTyping)
-                    .submitLabel(.send)
-                    .onSubmit(send)
+                if usesSignKeyboard {
+                    SignDraftField(
+                        text: viewModel.draft,
+                        placeholder: label("اكتب باستخدام الإشارات", "Type using signs")
+                    )
+                } else {
+                    AppTextField(title: "Message", prompt: viewModel.isReply ? "Please write your reply here" : "Write your own phrase",
+                                 text: $viewModel.draft)
+                        .focused($isTyping)
+                        .submitLabel(.send)
+                        .onSubmit(send)
+                }
                 Button(action: send) {
                     Image(systemName: "arrow.up.circle.fill")
                         .font(.system(size: 36))
@@ -295,6 +366,9 @@ private struct CardDetailSheet: View {
                 .disabled(!viewModel.canSend)
                 .opacity(viewModel.canSend ? 1 : 0.5)
                 .accessibilityLabel(Text("Send"))
+            }
+            if usesSignKeyboard {
+                SignKeyboard(text: $viewModel.draft)
             }
         }
         .padding(16)
@@ -312,13 +386,211 @@ private struct CardDetailSheet: View {
     }
 
     private func send() {
-        viewModel.send()
-        isTyping = true
+        guard viewModel.canSend else { return }
+        let wasUsingSignKeyboard = usesSignKeyboard
+        viewModel.send() // Preserve the existing turn-taking behavior.
+        isTyping = !usesSignKeyboard && !wasUsingSignKeyboard
+        if usesSignKeyboard { detent = .large }
+    }
+}
+
+/// The dedicated, live fingerspelling panel. Large sign images are displayed
+/// above their written letters, in right-to-left reading order.
+private struct SignDraftPreview: View {
+    let text: String
+    @Environment(AppSettings.self) private var settings
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    private var columnCount: Int { typeSize.isAccessibilitySize ? 4 : 5 }
+
+    /// Keep words together when possible. The common "لا" key is displayed
+    /// as two existing sign images in one cell, not a fabricated hand sign.
+    private func tiles(for word: String) -> [String] {
+        let letters = SignAlphabet.characters(in: word)
+        var result: [String] = []
+        var index = 0
+        while index < letters.count {
+            if letters[index] == "ل", index + 1 < letters.count,
+               letters[index + 1] == "ا" {
+                result.append("لا")
+                index += 2
+            } else {
+                result.append(String(letters[index]))
+                index += 1
+            }
+        }
+        return result
+    }
+
+    private var rows: [[String]] {
+        var result: [[String]] = []
+        var current: [String] = []
+        for word in text.split(whereSeparator: { $0.isWhitespace }) {
+            let wordTiles = tiles(for: String(word))
+            guard !wordTiles.isEmpty else { continue }
+            if !current.isEmpty {
+                if current.count + 1 + wordTiles.count <= columnCount {
+                    current.append("")
+                } else {
+                    result.append(current)
+                    current = []
+                }
+            }
+            for tile in wordTiles {
+                current.append(tile)
+                if current.count == columnCount {
+                    result.append(current)
+                    current = []
+                }
+            }
+        }
+        if !current.isEmpty { result.append(current) }
+        return result.map { row in
+            row + Array(repeating: "", count: columnCount - row.count)
+        }
+    }
+
+    var body: some View {
+        GeometryReader { geometry in
+            let displayRows = rows
+            let visibleRows = max(1, min(2, displayRows.count))
+            let imageHeight = max(33, min(62, (geometry.size.height - 28) / CGFloat(visibleRows) - 24))
+            ScrollViewReader { proxy in
+                ScrollView(.vertical) {
+                    VStack(spacing: 8) {
+                        ForEach(Array(displayRows.enumerated()), id: \.offset) { row in
+                            HStack(spacing: 5) {
+                                ForEach(Array(row.element.enumerated()), id: \.offset) { tile in
+                                    previewTile(tile.element, imageHeight: imageHeight)
+                                }
+                            }
+                            .environment(\.layoutDirection, .rightToLeft)
+                        }
+                        Color.clear
+                            .frame(height: 1)
+                            .id("sign-preview-end")
+                    }
+                    .padding(12)
+                    .frame(minHeight: geometry.size.height, alignment: .center)
+                }
+                .onChange(of: text) { _, _ in
+                    // Only scroll the panel itself if a long draft overflows it.
+                    proxy.scrollTo("sign-preview-end", anchor: .bottom)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .background(Theme.softFill.opacity(0.32), in: RoundedRectangle(cornerRadius: 20))
+        .overlay {
+            RoundedRectangle(cornerRadius: 20)
+                .strokeBorder(Theme.brand.opacity(0.28), lineWidth: 1.4)
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 20))
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: settings.language.isArabic
+                                 ? "معاينة تهجئة الرسالة بالإشارات"
+                                 : "Draft fingerspelling preview"))
+        .accessibilityValue(Text(verbatim: text))
+    }
+
+    @ViewBuilder
+    private func previewTile(_ tile: String, imageHeight: CGFloat) -> some View {
+        if tile.isEmpty {
+            Color.clear
+                .frame(maxWidth: .infinity)
+                .frame(height: imageHeight + 24)
+                .accessibilityHidden(true)
+        } else {
+            let images = tile.compactMap { SignAlphabet.image(for: $0) }
+            VStack(spacing: 4) {
+                if images.count == tile.count {
+                    HStack(spacing: 2) {
+                        ForEach(Array(images.enumerated()), id: \.offset) { item in
+                            Image(uiImage: item.element)
+                                .resizable()
+                                .scaledToFit()
+                                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                        }
+                    }
+                    .frame(height: imageHeight)
+                    .environment(\.layoutDirection, .rightToLeft)
+                    Text(verbatim: tile)
+                        .font(.subheadline.weight(.semibold))
+                } else {
+                    // Keep unillustrated letters readable as text.
+                    Text(verbatim: tile)
+                        .font(.title2.weight(.semibold))
+                        .frame(height: imageHeight + 20)
+                }
+            }
+            .foregroundStyle(Theme.text)
+            .frame(maxWidth: .infinity)
+            .frame(height: imageHeight + 24)
+        }
+    }
+}
+
+/// A custom display field: its caret blinks without bringing up the iOS keyboard.
+/// The keyboard buttons continue to edit the same ChatViewModel.draft.
+private struct SignDraftField: View {
+    let text: String
+    let placeholder: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        ScrollViewReader { proxy in
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 4) {
+                    if text.isEmpty {
+                        caret
+                        Text(verbatim: placeholder)
+                            .foregroundStyle(Theme.secondaryText)
+                    } else {
+                        Text(verbatim: text)
+                            .foregroundStyle(Theme.text)
+                        caret
+                    }
+                }
+                .font(.body)
+                .lineLimit(1)
+                .fixedSize(horizontal: true, vertical: false)
+                .frame(minHeight: 46)
+                .padding(.horizontal, 12)
+            }
+            .onChange(of: text) { _, _ in
+                proxy.scrollTo("sign-draft-caret")
+            }
+        }
+        .frame(height: 48)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.tile, in: RoundedRectangle(cornerRadius: 12))
+        .overlay {
+            RoundedRectangle(cornerRadius: 12)
+                .strokeBorder(Theme.brand.opacity(0.75), lineWidth: 1.4)
+        }
+        .environment(\.layoutDirection, .rightToLeft)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: placeholder))
+        .accessibilityValue(Text(verbatim: text))
+    }
+
+    private var caret: some View {
+        TimelineView(.periodic(from: .now, by: 0.5)) { context in
+            let visible = reduceMotion || Int(context.date.timeIntervalSinceReferenceDate * 2) % 2 == 0
+            RoundedRectangle(cornerRadius: 1)
+                .fill(Theme.brand)
+                .frame(width: 2, height: 23)
+                .opacity(visible ? 1 : 0)
+        }
+        .id("sign-draft-caret")
+        .accessibilityHidden(true)
     }
 }
 
 private struct ChatBubble: View {
     var message: ConversationMessage
+    @Environment(AppSettings.self) private var settings
+    @State private var showsSigns = true
 
     init(message: ConversationMessage) {
         self.message = message
@@ -335,9 +607,29 @@ private struct ChatBubble: View {
                 .padding(16)
                 .background(message.isReply ? Theme.lavender : Theme.strongFill,
                             in: RoundedRectangle(cornerRadius: 16))
+
+            if message.isReply && SignAlphabet.hasArabicLetters(in: message.text) {
+                Button {
+                    showsSigns.toggle()
+                } label: {
+                    HStack(spacing: 6) {
+                        Image(systemName: "hand.raised")
+                        Text(verbatim: settings.language.isArabic
+                             ? (showsSigns ? "إخفاء الإشارات" : "عرض بالإشارة")
+                             : (showsSigns ? "Hide signs" : "Show signs"))
+                        Image(systemName: showsSigns ? "chevron.up" : "chevron.down")
+                    }
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(Theme.brand)
+                }
+                .buttonStyle(.plain)
+                if showsSigns {
+                    SignTextView(text: message.text)
+                }
+            }
         }
         .frame(maxWidth: .infinity, alignment: message.isReply ? .trailing : .leading)
-        .accessibilityElement(children: .combine)
+        .accessibilityElement(children: .contain)
     }
 }
 

@@ -30,6 +30,7 @@ final class QueueViewModel {
         didSet {
             // A locked iPhone can cut the microphone off, so the screen stays on for the whole wait.
             UIApplication.shared.isIdleTimerDisabled = isUsingMicrophone || phase == .heard
+            WatchBridge.shared.send(phase: "\(phase)", ticket: ticketLabel)
         }
     }
     private(set) var ticketLabel = ""
@@ -102,6 +103,7 @@ final class QueueViewModel {
     init(settings: AppSettings) {
         self.settings = settings
         observeAudioChanges()
+        WatchBridge.shared.queue = self
         // The name dictionary is large. Reading it early keeps the Start button quick.
         Task.detached(priority: .utility) { _ = SilaNameMatcher.aliases(for: "سارة") }
     }

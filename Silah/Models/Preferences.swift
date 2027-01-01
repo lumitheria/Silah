@@ -113,15 +113,10 @@ enum WaitTarget: Equatable {
         return needsNext ? words.prefix(2).joined(separator: " ") : first
     }
 
-    /// Require a first name, father's name and family name in name mode.
-    /// The first name may itself contain two words (for example, عبد الله).
+///هنا تعديل الاسم ما يكون اجباري الاسم الثلاثي عادي لو كان اسم او اكثر
     static func isFullName(_ text: String) -> Bool {
         let words = text.split(whereSeparator: \.isWhitespace)
-        let givenName = firstName(text)
-        let givenWordCount = givenName.split(whereSeparator: \.isWhitespace).count
-        return givenWordCount > 0
-            && words.count >= givenWordCount + 2
-            && NameText.tokens(givenName).joined().count >= 2
+        return !words.isEmpty
             && words.allSatisfy { word in
                 word.unicodeScalars.contains { CharacterSet.letters.contains($0) }
             }

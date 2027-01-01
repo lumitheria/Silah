@@ -140,7 +140,7 @@ struct ReadyView: View {
             case .name:
                 AppTextField(
                     title: settings.language.isArabic ? "الاسم الثلاثي" : "Full name",
-                    prompt: settings.language.isArabic ? "الاسم الأول، اسم الأب، اسم العائلة" : "First, middle, and family name",
+                    prompt: settings.language.isArabic ? "اكتب اسمك" : "Enter your name",
                     text: $viewModel.typedName
                 )
                     .textContentType(.name)

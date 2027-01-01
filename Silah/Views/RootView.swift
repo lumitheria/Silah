@@ -10,7 +10,7 @@ struct RootView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.openURL) private var openURL
     @State private var showsCallConfirmation = false
-
+    @AppStorage("hasSeenOnboarding") private var hasSeenOnboarding = false
     init(isStorageTemporary: Bool) {
         self.isStorageTemporary = isStorageTemporary
     }
@@ -54,8 +54,8 @@ struct RootView: View {
                 SavedToast()
                     .transition(.opacity)
             }
-            if let step = root.guide.step {
-                GuideOverlay(step: step)
+            if !root.isShowingSplash && settings.hasSeenWelcome && !hasSeenOnboarding {
+                OnboardingView { hasSeenOnboarding = true }
                     .transition(.opacity)
             }
         }
@@ -63,6 +63,7 @@ struct RootView: View {
         .animation(.easeInOut(duration: 0.4), value: root.guide.step == nil)
         .animation(.easeInOut(duration: 0.3), value: root.isShowingSaved)
         .animation(.easeInOut(duration: 0.4), value: settings.hasSeenWelcome)
+        .animation(.easeInOut(duration: 0.4), value: hasSeenOnboarding)
         .animation(.easeInOut(duration: 0.4), value: queue.phase)
         .fullScreenCover(item: $root.page) { page in
             Group {

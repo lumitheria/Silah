@@ -209,6 +209,7 @@ private struct CardDetailSheet: View {
         self.card = card
         _viewModel = State(initialValue: ChatViewModel(card: card))
     }
+    
 
     var body: some View {
         VStack(spacing: 0) {
@@ -249,7 +250,23 @@ private struct CardDetailSheet: View {
     }
 
     private func phrase(_ card: PhrasesViewModel.Card) -> some View {
-        FittingPage {
+        let videos = SignVideos.names(for: card.symbol)
+        return FittingPage {
+            if !videos.isEmpty {
+                SignVideoView(names: videos)
+                    .aspectRatio(16 / 9, contentMode: .fit)
+                    .clipShape(RoundedRectangle(cornerRadius: 20, style: .continuous))
+                    .padding(.top, 24)
+                    .accessibilityLabel(Text(verbatim: settings.language.isArabic
+                        ? "العبارة بلغة الإشارة" : "Phrase in sign language"))
+                Text(verbatim: settings.language.isArabic
+                     ? " قاموس لغة الإشارة السعودية"
+                     : "Saudi Sign Language Dictionary")
+                    .font(.caption2)
+                    .foregroundStyle(Theme.secondaryText)
+                    .padding(.top, 6)
+            }
+
             Spacer(minLength: 0)
 
             Text(verbatim: card.detail)

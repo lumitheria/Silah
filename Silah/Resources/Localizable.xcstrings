@@ -506,7 +506,7 @@
     "Enter your full name" : {
 
     },
-    "Enter your name" : {
+    "First, middle, and family name" : {
 
     },
     "Flash" : {
@@ -522,6 +522,16 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "Flash"
+          }
+        }
+      }
+    },
+    "Flash: the iPhone screen flashes." : {
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "فلاش: وميض في شاشة الآيفون الخاصة بك."
           }
         }
       }
@@ -563,6 +573,17 @@
         }
       }
     },
+    "How long until my turn?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "كم باقي على دوري؟"
+          }
+        }
+      }
+    },
     "I am deaf. Thank you for understanding." : {
       "extractionState" : "manual",
       "localizations" : {
@@ -593,6 +614,17 @@
           "stringUnit" : {
             "state" : "translated",
             "value" : "I need help."
+          }
+        }
+      }
+    },
+    "I'm deaf. Please write to me." : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أنا أصم، اكتب لي لو سمحت"
           }
         }
       }
@@ -750,19 +782,19 @@
         }
       }
     },
-    "Long: strong vibration that repeats for 25 seconds." : {
+    "Long: strong vibration that repeats for 10 seconds." : {
       "extractionState" : "manual",
       "localizations" : {
         "ar" : {
           "stringUnit" : {
-            "state" : "translated",
-            "value" : "طويل: اهتزاز قوي متكرر لمدة ٢٥ ثانية."
+            "state" : "needs_review",
+            "value" : "طويل: اهتزاز قوي متكرر لمدة ١٠ ثواني."
           }
         },
         "en" : {
           "stringUnit" : {
             "state" : "translated",
-            "value" : "Long: strong vibration that repeats for 25 seconds."
+            "value" : "Long: strong vibration that repeats for 10 seconds."
           }
         }
       }
@@ -1742,6 +1774,28 @@
         }
       }
     },
+    "Where is the place?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "أين المكان؟"
+          }
+        }
+      }
+    },
+    "Where is the prayer room?" : {
+      "extractionState" : "manual",
+      "localizations" : {
+        "ar" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "وين المصلى؟"
+          }
+        }
+      }
+    },
     "Write a name" : {
       "extractionState" : "manual",
       "localizations" : {
@@ -1961,6 +2015,9 @@
 
     },
     "الاسم" : {
+
+    },
+    "الاسم الأول، اسم الأب، اسم العائلة" : {
 
     },
     "الاسم الثلاثي" : {

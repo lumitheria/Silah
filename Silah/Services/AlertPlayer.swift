@@ -18,7 +18,7 @@ final class AlertPlayer {
         task = Task {
             switch style {
             case .long:
-                await vibrateStrongly(seconds: isExample ? 4 : 25)
+                await vibrateStrongly(seconds: isExample ? 4 : 10)
             case .short:
                 await vibrate(times: 2, every: 1)
             case .flash:
@@ -37,6 +37,7 @@ final class AlertPlayer {
         haptics?.stop()
         haptics = nil
         setTorch(on: false)
+        ScreenFlash.shared.end()
     }
 
     private func vibrate(times: Int, every seconds: Double) async {
@@ -109,10 +110,10 @@ final class AlertPlayer {
         nudge()
         for _ in 0..<times {
             if Task.isCancelled { return }
-            setTorch(on: true)
+            ScreenFlash.shared.set(on: true)
             try? await Task.sleep(for: .milliseconds(450))
             if Task.isCancelled { return }
-            setTorch(on: false)
+            ScreenFlash.shared.set(on: false)
             try? await Task.sleep(for: .milliseconds(450))
         }
     }
@@ -138,5 +139,41 @@ enum LocalNotifier {
 
     static func clear() {
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
+    }
+}
+
+
+/// فلاش الشاشة: الشاشة كلها تومض أبيض، والسطوع يرتفع مؤقتًا
+@MainActor
+final class ScreenFlash {
+    static let shared = ScreenFlash()
+    private var window: UIWindow?
+    private weak var screen: UIScreen?
+    private var savedBrightness: CGFloat?
+
+    func set(on: Bool) {
+        if window == nil {
+            guard let scene = UIApplication.shared.connectedScenes
+                .compactMap({ $0 as? UIWindowScene })
+                .first(where: { $0.activationState == .foregroundActive }) else { return }
+            let flashWindow = UIWindow(windowScene: scene)
+            flashWindow.windowLevel = .alert + 1
+            flashWindow.isUserInteractionEnabled = false
+            flashWindow.backgroundColor = .white
+            flashWindow.alpha = 0
+            flashWindow.isHidden = false
+            window = flashWindow
+            screen = scene.screen
+            savedBrightness = scene.screen.brightness
+            scene.screen.brightness = 1
+        }
+        UIView.animate(withDuration: 0.15) { self.window?.alpha = on ? 1 : 0 }
+    }
+
+    func end() {
+        window?.isHidden = true
+        window = nil
+        if let savedBrightness { screen?.brightness = savedBrightness }
+        savedBrightness = nil
     }
 }

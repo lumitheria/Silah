@@ -9,6 +9,7 @@ struct SettingsView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var colorScheme
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.openURL) private var openURL
     @State private var viewModel = SettingsViewModel()
 
     init(isStorageTemporary: Bool) {
@@ -39,6 +40,15 @@ struct SettingsView: View {
                     .font(.footnote)
                     .foregroundStyle(Theme.secondaryText)
                     .multilineTextAlignment(.center)
+                Label {
+                    Text(verbatim: settings.language.isArabic
+                         ? "صِلة يدعم Apple Watch، وتوصلك التنبيهات على ساعتك"
+                         : "Silah works with Apple Watch and alerts you on your wrist")
+                } icon: {
+                    Image(systemName: "applewatch")
+                }
+                .font(.footnote)
+                .foregroundStyle(Theme.secondaryText)
             }
             .padding(20)
         }
@@ -82,6 +92,9 @@ struct SettingsView: View {
             Text(settings.alertStyle.explanation)
                 .font(.footnote)
                 .foregroundStyle(Theme.secondaryText)
+            if settings.alertStyle == .flash {
+                ledFlashTip
+            }
             Text("Tap a type to try it.")
                 .font(.footnote)
                 .foregroundStyle(Theme.secondaryText)
@@ -143,7 +156,37 @@ struct SettingsView: View {
             ChoiceRow(options: AppLanguage.choices, selection: selection) { $0.label }
         }
     }
-
+    /// iOS ما يسمح بالفلاش والجوال مقفل، فنوجّه اليوزر لميزة أبل «وميض LED للتنبيهات»
+    private var ledFlashTip: some View {
+        let isArabic = settings.language.isArabic
+        return VStack(alignment: .leading, spacing: 10) {
+            Label {
+                Text(verbatim: isArabic ? "عشان يوصلك الفلاش والجوال مقفل" : "Get the flash while your iPhone is locked")
+                    .font(.subheadline.weight(.semibold))
+            } icon: {
+                Image(systemName: "flashlight.on.fill")
+            }
+            .foregroundStyle(Theme.text)
+            Text(verbatim: isArabic
+                 ? "فعّل «وميض LED للتنبيهات» من إعدادات الآيفون:\nتسهيلات الاستخدام ← الصوت والمرئيات ← وميض LED للتنبيهات"
+                 : "Turn on “LED Flash for Alerts” in iPhone Settings:\nAccessibility → Audio & Visual → LED Flash for Alerts")
+                .font(.footnote)
+                .foregroundStyle(Theme.secondaryText)
+                .fixedSize(horizontal: false, vertical: true)
+            Button {
+                if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+            } label: {
+                Text(verbatim: isArabic ? "افتح الإعدادات" : "Open Settings")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(Theme.onSoftFill)
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .background(Theme.softFill, in: RoundedRectangle(cornerRadius: 12))
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(14)
+        .background(Theme.softFill.opacity(0.35), in: RoundedRectangle(cornerRadius: 16))
+    }
     private func save() {
         viewModel.save(settings)
         root.showSaved()

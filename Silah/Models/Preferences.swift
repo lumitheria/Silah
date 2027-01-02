@@ -15,9 +15,9 @@ enum AlertStyle: String, CaseIterable, Identifiable {
 
     var explanation: LocalizedStringKey {
         switch self {
-        case .long: "Long: strong vibration that repeats for 25 seconds."
+        case .long: "Long: strong vibration that repeats for 10 seconds."
         case .short: "Short: a few quick vibrations."
-        case .flash: "Flash: the light on the back of the iPhone blinks."
+            case .flash: "Flash: the iPhone screen flashes."
         }
     }
 

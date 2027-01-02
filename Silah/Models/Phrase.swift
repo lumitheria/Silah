@@ -30,12 +30,12 @@ struct BuiltInPhrase: Identifiable {
     }
 
     static let all: [BuiltInPhrase] = [
-        BuiltInPhrase(symbol: "hand.raised", title: "I am deaf. Thank you for understanding."),
-        BuiltInPhrase(symbol: "timer", title: "Tell me when it's my turn",
-                      detail: "Please let me know when it's my turn."),
-        BuiltInPhrase(symbol: "figure.stand.dress.line.vertical.figure", title: "Where is the bathroom?"),
-        BuiltInPhrase(symbol: "plus", title: "I need help."),
-        BuiltInPhrase(symbol: "arrow.left.and.right.circle", title: "Could you make some space?"),
-        BuiltInPhrase(symbol: "heart", title: "Thank you.")
+        BuiltInPhrase(symbol: "ear.trianglebadge.exclamationmark", title: "I'm deaf. Please write to me."),
+        BuiltInPhrase(symbol: "figure.dress.line.vertical.figure", title: "Where is the bathroom?"),
+        BuiltInPhrase(symbol: "mappin.and.ellipse", title: "Where is the place?"),
+        BuiltInPhrase(symbol: "moon.stars", title: "Where is the prayer room?"),
+        BuiltInPhrase(symbol: "clock.badge.questionmark", title: "How long until my turn?"),
+        BuiltInPhrase(symbol: "exclamationmark.bubble", title: "I need help.")
+    
     ]
 }

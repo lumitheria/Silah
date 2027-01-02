@@ -12,21 +12,23 @@ struct PulsingMicButton: View {
     var body: some View {
         Button(action: action) {
             ZStack {
-                // الحلقات الخارجية: حافتها تتموّج للداخل
+                // موجات النبض: تتحرك بس وهو يسمع
                 TimelineView(.animation(paused: !isListening || reduceMotion)) { context in
-                    let moving = isListening && !reduceMotion
-                    ///هنا تحكم في سرعه الترددات
-                    let t = moving ? context.date.timeIntervalSinceReferenceDate * 0.5 : 0
+                    let t = context.date.timeIntervalSinceReferenceDate
                     ZStack {
-                        WavyCircle(time: t, depth: moving ? 0.3 : 0)
-                            .fill(Color.silaRing)
-                            .frame(width: size * 1.3, height: size * 1.3)
-                        WavyCircle(time: t + 1.3, depth: moving ? 0.2 : 0)                            .fill(Color.silaSoft)
-                        .frame(width: size * 1.1, height: size * 1.1)                    }
+                        ForEach(0..<2) { i in
+                            let phase = ((t / 1.8) + Double(i) * 0.5).truncatingRemainder(dividingBy: 1)
+                            Circle()
+                                .fill(Color.silaSoft)
+                                .frame(width: size, height: size)
+                                .scaleEffect(1 + phase * 0.35)
+                                .opacity(isListening && !reduceMotion ? (1 - phase) * 0.7 : 0)
+                        }
+                    }
                 }
-                .allowsHitTesting(false)
 
-                // الزر البنفسجي (محفور)
+                Circle().fill(Color.silaRing).frame(width: size, height: size)
+                Circle().fill(Color.silaSoft).frame(width: size * 0.9, height: size * 0.9)
                 Circle()
                     .fill(Color.silaPrimary.shadow(.inner(color: .black.opacity(0.35), radius: 10, x: 0, y: 6)))
                     .frame(width: size * 0.78, height: size * 0.78)
@@ -50,10 +52,10 @@ struct PulsingMicButton: View {
     PulsingMicButton(isListening: true) {}
 }
 
-/// دائرة حافتها موجات ناعمة تدخل للداخل بس
+/// دائرة حافتها موجات ناعمة تدخل للداخل بس (يستخدمها MicOrb)
 struct WavyCircle: Shape {
     var time: Double
-    var depth: CGFloat   // عمق الموجة: 0 = دائرة عادية
+    var depth: CGFloat
 
     func path(in rect: CGRect) -> Path {
         let c = CGPoint(x: rect.midX, y: rect.midY)

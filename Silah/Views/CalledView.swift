@@ -107,20 +107,6 @@ struct CalledView: View {
                 }
                 Spacer(minLength: 16)
                 ticket
-                Label {
-                    Text(
-                        verbatim: settings.language.isArabic
-                        ? "اسحب الجزء السفلي للتحقق"
-                        : "Pull the stub down to verify"
-                    )
-                } icon: {
-                    Image(systemName: "chevron.compact.down")
-                }
-                .font(.footnote)
-                .foregroundStyle(Theme.secondaryText)
-                .opacity(isTorn ? 0 : 1)
-                .padding(.top, 14)
-                .accessibilityHidden(true)
                 Spacer(minLength: 16)
                 Button(action: openConfirmation) {
                     Text(
@@ -180,7 +166,7 @@ struct CalledView: View {
             Image(
                 systemName: "bell.and.waves.left.and.right.fill"
             )
-            .font(.system(size: 34))
+            .font(.system(size: 48))
             .foregroundStyle(Theme.brand)
             .symbolEffect(
                 .variableColor.iterative,
@@ -189,7 +175,7 @@ struct CalledView: View {
             .accessibilityHidden(true)
             Text("It's your turn!")
                 .font(.system(.largeTitle, weight: .heavy))
-                .scaleEffect(hasArrived ? 1.15 : 0.6)
+                .scaleEffect(hasArrived ? 1.35 : 0.6)
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.5)
@@ -202,18 +188,6 @@ struct CalledView: View {
         VStack(spacing: 0) {
             TicketBody(label: queue.ticketLabel)
                 .frame(minHeight: 130, maxHeight: 220)
-            TicketStub()
-                .frame(height: 90)
-                .rotationEffect(
-                    .degrees(isTorn ? 24 : pull.height / 18),
-                    anchor: .topLeading
-                )
-                .offset(
-                    x: pull.width * 0.4,
-                    y: isTorn ? 700 : pull.height
-                )
-                .opacity(isTorn ? 0 : 1)
-                .gesture(tearGesture)
         }
         .frame(maxWidth: 312)
         .rotationEffect(
@@ -314,6 +288,7 @@ private struct CallConfirmationCard: View {
             ScrollView {
                 VStack(spacing: 0) {
                     header
+
                     Spacer(minLength: 20)
 
                     VStack(spacing: 24) {
@@ -323,8 +298,7 @@ private struct CallConfirmationCard: View {
 
                     Spacer(minLength: 20)
 
-                    // Reserve the same height beneath the center group
-                    // as the header occupies above it.
+                    // نفس طول العنوان مخفي تحت، عشان الكارد يصير في نص الشاشة بالضبط
                     header
                         .hidden()
                         .accessibilityHidden(true)
@@ -498,32 +472,64 @@ private struct TicketBody: View {
     var label: String
     var body: some View {
         ZStack {
-            TicketShape(
-                cornerRadius: 22,
-                notchRadius: 26
-            )
-            .fill(Theme.ticketFill)
-            TicketShape(
-                cornerRadius: 16,
-                notchRadius: 20
-            )
-            .stroke(
-                Theme.ticketLine,
-                style: StrokeStyle(
-                    lineWidth: 1.5,
-                    dash: [7, 6]
-                )
-            )
-            .padding(16)
+            CalledTicketShape(corner: 22, notch: 24)
+                .fill(Theme.ticketFill)
+            CalledTicketShape(corner: 22, notch: 24)
+                .inset(by: 14)
+                .stroke(Theme.ticketLine, style: StrokeStyle(lineWidth: 1.5, lineCap: .round, dash: [7, 6]))
             Text(verbatim: label)
-                .font(.system(size: 104, weight: .bold))
+                .font(.system(size: 80, weight: .bold))
                 .foregroundStyle(Theme.text)
                 .lineLimit(1)
                 .minimumScaleFactor(0.2)
-                .padding(.horizontal, 36)
-                .padding(.top, 24)
-                .padding(.bottom, 12)
+                .padding(.horizontal, 40)
         }
+    }
+}
+
+/// تذكرة بزوايا مقعّرة وقصّة فوق وتحت، والخط المنقط يمشي معها بنفس المسافة
+private struct CalledTicketShape: InsettableShape {
+    var corner: CGFloat
+    var notch: CGFloat
+    var insetAmount: CGFloat = 0
+
+    func inset(by amount: CGFloat) -> CalledTicketShape {
+        var copy = self
+        copy.insetAmount += amount
+        return copy
+    }
+
+    func path(in rect: CGRect) -> Path {
+        let w = rect.width, h = rect.height, mid = rect.midX
+        let d = insetAmount
+        let rc = corner + d, rn = notch + d
+        let c = (rc * rc - d * d).squareRoot()
+        let n = (rn * rn - d * d).squareRoot()
+        let a = atan2(d, c) * 180 / .pi
+        let an = atan2(d, n) * 180 / .pi
+
+        var p = Path()
+        p.move(to: CGPoint(x: c, y: d))
+        p.addLine(to: CGPoint(x: mid - n, y: d))
+        p.addArc(center: CGPoint(x: mid, y: 0), radius: rn,
+                 startAngle: .degrees(180 - an), endAngle: .degrees(an), clockwise: true)
+        p.addLine(to: CGPoint(x: w - c, y: d))
+        p.addArc(center: CGPoint(x: w, y: 0), radius: rc,
+                 startAngle: .degrees(180 - a), endAngle: .degrees(90 + a), clockwise: true)
+        p.addLine(to: CGPoint(x: w - d, y: h - c))
+        p.addArc(center: CGPoint(x: w, y: h), radius: rc,
+                 startAngle: .degrees(270 - a), endAngle: .degrees(180 + a), clockwise: true)
+        p.addLine(to: CGPoint(x: mid + n, y: h - d))
+        p.addArc(center: CGPoint(x: mid, y: h), radius: rn,
+                 startAngle: .degrees(-an), endAngle: .degrees(-180 + an), clockwise: true)
+        p.addLine(to: CGPoint(x: c, y: h - d))
+        p.addArc(center: CGPoint(x: 0, y: h), radius: rc,
+                 startAngle: .degrees(-a), endAngle: .degrees(-90 + a), clockwise: true)
+        p.addLine(to: CGPoint(x: d, y: c))
+        p.addArc(center: CGPoint(x: 0, y: 0), radius: rc,
+                 startAngle: .degrees(90 - a), endAngle: .degrees(a), clockwise: true)
+        p.closeSubpath()
+        return p
     }
 }
 // MARK: - Ticket Stub

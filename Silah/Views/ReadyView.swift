@@ -22,16 +22,7 @@ struct ReadyView: View {
 
     var body: some View {
         FittingPage {
-            if !viewModel.isSettingUp {
-                Text("Are you ready?")
-                    .font(.largeTitle.weight(.semibold))
-                    .foregroundStyle(Theme.text)
-                    .accessibilityAddTraits(.isHeader)
-                    // The right side in Arabic and the left side in English.
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .padding(.horizontal, 24)
-                    .padding(.top, 28)
-            }
+            
             Spacer(minLength: 12)
             // The names need the room above the keyboard while they are showing.
             if !isShowingSuggestions {
@@ -41,6 +32,17 @@ struct ReadyView: View {
             if viewModel.isSettingUp {
                 setupPanel
                     .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+            }
+        }
+        .overlay(alignment: .top) {
+            if !viewModel.isSettingUp {
+                Text("Are you ready?")
+                    .font(.largeTitle.weight(.semibold))
+                    .foregroundStyle(Theme.text)
+                    .accessibilityAddTraits(.isHeader)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 24)
+                    .padding(.top, 28)
             }
         }
         .animation(reduceMotion ? nil : .spring(duration: 0.4), value: focusedField)
@@ -139,8 +141,8 @@ struct ReadyView: View {
                     .guideTarget(.field, in: root.guide)
             case .name:
                 AppTextField(
-                    title: settings.language.isArabic ? "الاسم الثلاثي" : "Full name",
-                    prompt: settings.language.isArabic ? "الاسم الأول، اسم الأب، اسم العائلة" : "First, middle, and family name",
+                    title: settings.language.isArabic ? "الاسم" : "Name",
+                    prompt: settings.language.isArabic ? "أكتب أسمك" : "Enter your name",
                     text: $viewModel.typedName
                 )
                     .textContentType(.name)

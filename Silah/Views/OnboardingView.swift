@@ -125,17 +125,7 @@ private struct SceneCard: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background {
-            ZStack {
-                shape.fill(Theme.card.opacity(0.35))
-                LinearGradient(colors: [Theme.lavender.opacity(0.45), Theme.lavender.opacity(0.2)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-            }
-        }
-        .background(.ultraThinMaterial, in: shape)
-        .overlay { shape.strokeBorder(Color.white.opacity(0.7), lineWidth: 1) }
-        .clipShape(shape)
-        .shadow(color: Theme.nightTop.opacity(0.08), radius: 16, y: 6)
+        .modifier(GlassCard(shape: shape))        .shadow(color: Theme.nightTop.opacity(0.10), radius: 10, y: 4)
     }
 }
 
@@ -335,10 +325,10 @@ private struct WatchTurnScreen: View {
 private struct CardsScene: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     private let phrases: [(symbol: String, title: String, english: String)] = [
-        ("hand.raised", "أنا أصمّ، شكرًا لتفهمك", "I'm Deaf, thank you"),
-        ("timer", "أخبرني عند حلول دوري", "Tell me when it's my turn"),
-        ("figure.stand.dress.line.vertical.figure", "أين دورة المياه؟", "Where is the bathroom?"),
-        ("plus", "أحتاج مساعدة", "I need help")
+        ("ear.trianglebadge.exclamationmark", "أنا أصم، اكتب لي لو سمحت", "I'm deaf. Please write to me."),
+        ("figure.dress.line.vertical.figure", "أين دورة المياه؟", "Where is the bathroom?"),
+        ("moon.stars", "وين المصلى؟", "Where is the prayer room?"),
+        ("exclamationmark.bubble", "أحتاج مساعدة", "I need help.")
     ]
 
     var body: some View {
@@ -354,11 +344,16 @@ private struct CardsScene: View {
                     }
                 }
                 // العبارة بخط كبير (زي الشيت في التطبيق)
-                VStack(spacing: 4) {
+                VStack(spacing: 8) {
+                    SignVideoView(names: SignVideos.names(for: phrases[idx].symbol))
+                        .id(idx)
+                        .aspectRatio(16/9, contentMode: .fit)
+                        .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+                        .padding(.horizontal, 12)
                     Text(verbatim: phrases[idx].title)
-                        .font(.title3.bold())
+                        .font(.title2.bold())
                     Text(verbatim: phrases[idx].english)
-                        .font(.footnote.bold())
+                        .font(.subheadline.bold())
                 }
                 .foregroundStyle(Theme.text)
                 .multilineTextAlignment(.center)
@@ -399,7 +394,7 @@ private struct CardTile: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(.horizontal, 14)
             Text(verbatim: title)
-                .font(.caption.bold())
+                .font(.subheadline.bold())
                 .foregroundStyle(Theme.text)
                 .multilineTextAlignment(.center)
                 .lineLimit(2)
@@ -630,5 +625,18 @@ private struct WatchTicketShape: InsettableShape {
                  startAngle: .degrees(90 - a), endAngle: .degrees(a), clockwise: true)
         p.closeSubpath()
         return p
+    }
+}
+
+/// زجاج آبل على iOS 26، ولون عادي على الأقدم
+private struct GlassCard: ViewModifier {
+    let shape: RoundedRectangle
+
+    func body(content: Content) -> some View {
+        if #available(iOS 26.0, *) {
+            content.glassEffect(.regular.tint(Color(obHex: 0xE6E3DD).opacity(0.6)), in: shape)
+        } else {
+            content.background(Color(obHex: 0xE6E3DD), in: shape)
+        }
     }
 }
